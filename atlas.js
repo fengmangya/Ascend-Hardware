@@ -90,9 +90,12 @@
  const bg='var(--background)',ink='var(--foreground)',wire='var(--wire)',line='var(--trace)',host='var(--host)',dev='var(--dev)',vec='var(--vec)',cube='var(--cube)';
  // Keep the light fills airy while giving small pins, outlines and arrows more contrast.
  const mix=(c,p)=>{
-   const tone=Math.round(p + Math.min(p*.42, 12, (100-p)*.42));
+   const tone=Math.round(p + Math.min(p*.68, 16, (100-p)*.48));
    return 'color-mix(in srgb,'+c+' '+tone+'%,var(--background))';
  };
+ // The die within the module and its expanded view share one surface color.
+ const dieSurface='var(--die-surface)';
+ const frameFill=(color,tint)=>layer===1?dieSurface:mix(color,tint);
  const fm=n=>n.toLocaleString('en-US');
  const rect=(x,y,w,h,fill,r=5,s='none',sw=1)=>{body+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+s+'" stroke-width="'+sw+'"/>'};
  const path=(d,s=line,sw=1,fill='none')=>{body+='<path d="'+d+'" fill="'+fill+'" stroke="'+s+'" stroke-width="'+sw+'"/>'};
@@ -106,13 +109,13 @@
    rule(x1,y1,x2,y2,c,1.35);head(x2,y2,1);if(both)head(x1,y1,-1);
  }
  function frame(x,y,w,h,col,title,sub=''){
-   rect(x,y,w,h,mix(col,3),10,mix(col,40));
-   path('M'+x+' '+(y+33)+'v-23q0-10 10-10h'+(w-20)+'q10 0 10 10v23Z','none',0,mix(col,13));
+   rect(x,y,w,h,frameFill(col,5),10,mix(col,40));
+   path('M'+x+' '+(y+33)+'v-23q0-10 10-10h'+(w-20)+'q10 0 10 10v23Z','none',0,frameFill(col,14));
    rect(x+12,y+10,4,13,mix(col,81),2);
    txt(x+23,y+16.5,title,'b','start');if(sub)txt(x+w-12,y+16.5,sub,'sub','end');
  }
- function tag(x,y,w,h,col,name,detail='',mode=0){
-   rect(x,y,w,h,mix(col,mode?15:8),5,mix(col,mode?38:26));
+ function tag(x,y,w,h,col,name,detail='',mode=0,fill=mix(col,mode?15:8)){
+   rect(x,y,w,h,fill,5,mix(col,mode?38:26));
    txt(x+w/2,y+h/2-(detail?9:0),name,'b');if(detail)txt(x+w/2,y+h/2+10,detail,'sub');
  }
  function chip(x,y,w,h,c,label){
@@ -310,7 +313,7 @@
      for(let i=0;i<2;i++){
        const x=left+12+i*(sw+50),cx=x+sw/2;
        link(cx,87,cx,113,true);
-       tag(x,162,sw,34,dev,'AI Die '+i);
+       tag(x,162,sw,34,dev,'AI Die '+i,'',0,dieSurface);
        link(cx,396,cx,420,true);
        tag(left+i*(w+12)/2,426,(w-12)/2,54,host,'IO Die '+i,compact?'对外通信':'灵衢互联 · PCIe');
      }
@@ -595,9 +598,9 @@
  // The grid keeps labels at reading size. Reflow each schematic into its
  // available rectangle instead of scaling the tall, expanded drawing down.
  function band(x,y,w,h,co,name,aside=''){
-   rect(x,y,w,h,mix(co,4),7,mix(co,36));
+   rect(x,y,w,h,frameFill(co,6),7,mix(co,36));
    const bh=Math.min(30,Math.max(21,Math.round(h*.14)));
-   rect(x+1,y+1,w-2,bh,mix(co,13),6);
+   rect(x+1,y+1,w-2,bh,frameFill(co,14),6);
    txt(x+10,y+bh/2+1,name,'b','start');
    if(aside)txt(x+w-10,y+bh/2+1,aside,'sub','end');
    return y+bh;
@@ -905,6 +908,7 @@
        const sub=tall||normal&&withIO;
        const cache=singleDie?'L2 Cache · 168 MiB':'L2 Cache';
        const yy=sub?top+Math.min(29,H*.27):top;
+       rect(x,ty,w,bottom-ty,dieSurface,5);
        txt(cx,(ty+top)/2,name+' · '+mem+(sub?'':desc),skinny||w<168?'s':'b');
        if(sub)word(x,top,w,yy-top-3,cache+desc,dev);
        if(f.gen===1){
