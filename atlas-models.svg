@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1024" height="640" viewBox="0 0 1024 640">
+  <title id="title">华为 Atlas 整机与昇腾计算核心对照</title>
+  <desc id="desc">2019 至 2026 年的 14 款配置，按整机与超节点、年份、主机 CPU、设备 NPU 和 AI Core 架构排列。</desc>
+  <defs><clipPath id="round"><rect width="1024" height="640" rx="14"/></clipPath></defs>
+  <g clip-path="url(#round)" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-size="17.5" fill="#172e46" text-anchor="middle">
+    <g transform="translate(0)">
+      <rect width="316" height="640" fill="#f7fafd"/>
+      <rect width="316" height="52" fill="#dee8f5"/>
+      <path d="M0 94h316v42H0ZM0 178h316v42H0ZM0 262h316v42H0ZM0 346h316v42H0ZM0 430h316v42H0ZM0 514h316v42H0ZM0 598h316v42H0Z" fill="#f0f5fb"/>
+      <text x="22" y="33" fill="#254f80" font-weight="650" text-anchor="start">整机与超节点</text>
+    </g>
+    <g transform="translate(316)">
+      <rect width="114" height="640" fill="#f7fafd"/>
+      <rect width="114" height="52" fill="#dee8f5"/>
+      <path d="M0 94h114v42H0ZM0 178h114v42H0ZM0 262h114v42H0ZM0 346h114v42H0ZM0 430h114v42H0ZM0 514h114v42H0ZM0 598h114v42H0Z" fill="#f0f5fb"/>
+      <text x="57" y="33" fill="#254f80" font-weight="650" >年份</text>
+    </g>
+    <g transform="translate(430)">
+      <rect width="195" height="640" fill="#fbf9fd"/>
+      <rect width="195" height="52" fill="#ece6f6"/>
+      <path d="M0 94h195v42H0ZM0 178h195v42H0ZM0 262h195v42H0ZM0 346h195v42H0ZM0 430h195v42H0ZM0 514h195v42H0ZM0 598h195v42H0Z" fill="#f5f1fa"/>
+      <text x="97.5" y="33" fill="#613e86" font-weight="650" >主机 CPU</text>
+    </g>
+    <g transform="translate(625)">
+      <rect width="174" height="640" fill="#f6fbfa"/>
+      <rect width="174" height="52" fill="#d9eee9"/>
+      <path d="M0 94h174v42H0ZM0 178h174v42H0ZM0 262h174v42H0ZM0 346h174v42H0ZM0 430h174v42H0ZM0 514h174v42H0ZM0 598h174v42H0Z" fill="#ecf6f3"/>
+      <text x="87" y="33" fill="#115e52" font-weight="650" >设备 NPU</text>
+    </g>
+    <g transform="translate(799)">
+      <rect width="225" height="640" fill="#fdfaf7"/>
+      <rect width="225" height="52" fill="#f6e6db"/>
+      <path d="M0 94h225v42H0ZM0 178h225v42H0ZM0 262h225v42H0ZM0 346h225v42H0ZM0 430h225v42H0ZM0 514h225v42H0ZM0 598h225v42H0Z" fill="#fbf3ed"/>
+      <text x="112.5" y="33" fill="#8b451e" font-weight="650" >AI Core 架构</text>
+    </g>
+    <path d="M0 52H1024M0 94H1024M0 136H1024M0 178H1024M0 220H1024M0 262H1024M0 304H1024M0 346H1024M0 388H1024M0 430H1024M0 472H1024M0 514H1024M0 556H1024M0 598H1024" stroke="#304b66" stroke-opacity=".11"/>
+    <g transform="translate(0 79)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800（3000）</text>
+      <text x="373">2019</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">310</text>
+      <text x="911.5">初代达芬奇</text>
+    </g>
+    <g transform="translate(0 121)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800（9000）</text>
+      <text x="373">2019</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910A</text>
+      <text x="911.5">初代达芬奇</text>
+    </g>
+    <g transform="translate(0 163)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800（3010）</text>
+      <text x="373">2020</text>
+      <text x="527.5">Intel Xeon</text>
+      <text x="712">310</text>
+      <text x="911.5">初代达芬奇</text>
+    </g>
+    <g transform="translate(0 205)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800（9010）</text>
+      <text x="373">2020</text>
+      <text x="527.5">Intel Xeon</text>
+      <text x="712">910A</text>
+      <text x="911.5">初代达芬奇</text>
+    </g>
+    <g transform="translate(0 247)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800T A2</text>
+      <text x="373">2023</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910B</text>
+      <text x="911.5">达芬奇 V2</text>
+    </g>
+    <g transform="translate(0 289)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800I A2</text>
+      <text x="373">2024</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910B</text>
+      <text x="911.5">达芬奇 V2</text>
+    </g>
+    <g transform="translate(0 331)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800T A3</text>
+      <text x="373">2025</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910C</text>
+      <text x="911.5">达芬奇 V2</text>
+    </g>
+    <g transform="translate(0 373)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 800I A3</text>
+      <text x="373">2025</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910C</text>
+      <text x="911.5">达芬奇 V2</text>
+    </g>
+    <g transform="translate(0 415)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 900 A3 SuperPoD</text>
+      <text x="373">2025</text>
+      <text x="527.5">鲲鹏 920</text>
+      <text x="712">910C</text>
+      <text x="911.5">达芬奇 V2</text>
+    </g>
+    <g transform="translate(0 457)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 850</text>
+      <text x="373">2025</text>
+      <text x="527.5">鲲鹏 950</text>
+      <text x="712">950PR</text>
+      <text x="911.5">达芬奇 V3</text>
+    </g>
+    <g transform="translate(0 499)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 850E</text>
+      <text x="373">2026</text>
+      <text x="527.5">鲲鹏 950</text>
+      <text x="712">950DT</text>
+      <text x="911.5">达芬奇 V3</text>
+    </g>
+    <g transform="translate(0 541)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 650</text>
+      <text x="373">2026</text>
+      <text x="527.5">鲲鹏 950</text>
+      <text x="712">950PR</text>
+      <text x="911.5">达芬奇 V3</text>
+    </g>
+    <g transform="translate(0 583)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 650E</text>
+      <text x="373">2026</text>
+      <text x="527.5">鲲鹏 950</text>
+      <text x="712">950DT</text>
+      <text x="911.5">达芬奇 V3</text>
+    </g>
+    <g transform="translate(0 625)">
+      <text x="22" text-anchor="start" font-weight="600">Atlas 950 SuperPoD</text>
+      <text x="373">2026</text>
+      <text x="527.5">鲲鹏 950</text>
+      <text x="712">950DT</text>
+      <text x="911.5">达芬奇 V3</text>
+    </g>
+  </g>
+  <rect x=".5" y=".5" width="1023" height="639" rx="13.5" fill="none" stroke="#c9d4df"/>
+</svg>

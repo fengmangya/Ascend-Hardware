@@ -27,6 +27,30 @@
  '950DT':{dies:2,mem:'HBM · HiZQ 2.0',gen:3,banks:4,sku:[['950DT · 36 Cube',36],['950DT · 32 Cube',32],['950DT · 28 Cube',28]]}
  };
  const devices=Object.keys(families);
+ const catalog=document.getElementById('catalog');
+ const generations=['','初代达芬奇','达芬奇 V2','达芬奇 V3'];
+ const rows=catalog.querySelector('tbody');
+ for(const [model,year,,cpu,,npu] of products){
+   const row=rows.insertRow();
+   for(const value of [model,year,cpu,npu,generations[families[npu].gen]]){
+     row.insertCell().textContent=value;
+   }
+ }
+ function openCatalog(){
+   catalog.showModal();
+   catalog.querySelector('.catalog-scroll').scrollTo(0,0);
+ }
+ document.getElementById('catalog-open').addEventListener('click',openCatalog);
+ document.getElementById('catalog-close').addEventListener('click',()=>catalog.close());
+ catalog.addEventListener('click',e=>{
+   if(e.target!==catalog)return;
+   const box=catalog.getBoundingClientRect();
+   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)catalog.close();
+ });
+ if(location.hash==='#catalog')openCatalog();
+ window.addEventListener('hashchange',()=>{
+   if(location.hash==='#catalog'&&!catalog.open)openCatalog();
+ });
 
  function mount(root) {
  const get = selector => root.querySelector(selector);
@@ -159,7 +183,7 @@
    if(small){link(width/2,top+hh+9,width/2,dy-9,true);txt(width/2+12,dy-27,linkName,'sub','start')}
    else {const yy=top+(h+37)/2;link(hw+11,yy,dx-9,yy,true);txt((hw+2+dx)/2,yy-16,linkName,'sub')}
    info=year+' · '+(racks?'超节点':is950&&product<=10?'单框示例':'单机示例')+' · '+use;
-   foot=is310?fm(n)+' 颗 310，共 '+fm(n)+' 个计算 Die':fm(n)+(a3?' 个模组':' 颗 NPU')+' · 每'+(a3?'模组':'颗')+' '+f.dies+' 个计算 Die · 共 '+fm(n*f.dies)+' 个';
+   foot=is310?fm(n)+' 颗 310，共 '+fm(n)+' 个 AI Die':fm(n)+(a3?' 个模组':' 颗 NPU')+' · 每'+(a3?'模组':'颗')+' '+f.dies+' 个 AI Die · 共 '+fm(n*f.dies)+' 个';
 
    desc=name+'，'+cpu+' 共 '+ncpu+' 颗，昇腾 '+key+' 共 '+n+(a3?' 个模组。':' 颗。')+foot;
    return dy+h+3;
@@ -257,7 +281,7 @@
        txt(cx,race?39:54,'本地 HBM','b');
        if(race)txt(cx,58,'64 GiB','sub');
        link(cx,80,cx,105,true);
-       frame(x,112,span,195,dev,'计算 Die '+i);
+       frame(x,112,span,195,dev,'AI Die '+i);
        tag(x+7,151,span-14,44,dev,'L2 Cache',race?'168 MiB':'');
        tag(x+7,201,span-14,43,vec,'AIV × '+vc/2);
        tag(x+7,254,span-14,42,cube,'AIC × '+cc/2);
@@ -267,9 +291,9 @@
      const span=(width-68)/2;
      for(let i=0;i<2;i++){
        const x=i?width-2-span:2;
-       memory(x,3,span,'Die '+i+' 本地 HBM',race?'64 GiB':'');
+       memory(x,3,span,'AI Die '+i+' 本地 HBM',race?'64 GiB':'');
        link(x+span/2,60,x+span/2,83,true);
-       frame(x,89,span,230,dev,'计算 Die '+i,'单 Die 核数');
+       frame(x,89,span,230,dev,'AI Die '+i,'单个 AI Die 核数');
        calcArea(x+10,134,span-20,f,cc/2,vc/2,race?'168 MiB':'');
      }
      link(span+10,200,width-span-10,200,true);txt(mid,183,'SIO','b');h=322;
@@ -278,7 +302,7 @@
      txt(mid,20,memLabel,'b');
      const pitch=Math.min(50,(w-18)/f.banks),sw=(w-74)/2;
      for(let k=0;k<f.banks;k++)hbm(mid+(k-(f.banks-1)/2)*pitch,52,dev,Math.min(1,pitch/43));
-     frame(left,119,w,271,dev,'AI Die × 2',compact?'核数合计':'两个计算 Die 的核数合计');
+     frame(left,119,w,271,dev,'AI Die × 2',compact?'核数合计':'两个 AI Die 的核数合计');
      for(let i=0;i<2;i++){
        const x=left+12+i*(sw+50),cx=x+sw/2;
        link(cx,87,cx,113,true);
@@ -298,14 +322,14 @@
      h=483;
    }else{
      memory(left,3,w,memLabel,family==='310'?'每卡共 32 GB':'');link(mid,60,mid,82,true);
-     frame(left,88,w,242,dev,'计算 Die 0',f.gen===1?'耦合式':'分离式');
+     frame(left,88,w,242,dev,'AI Die 0',f.gen===1?'耦合式':'分离式');
      calcArea(14,134,width-28,f,cc,vc);h=333;
      if(family==='910A'){link(mid,337,mid,357,true);tag(left,363,w,53,host,'IO Die · Nimbus V3','对外通信');h=419}
    }
    if(isC||family==='910B'){txt(mid,h+13,'计算与存储示意 · 未单列 IO Die','sub');h+=28}
    const refs=products.filter(p=>p[5]===family).map(p=>p[0].replace('Atlas ','').replace(' SuperPoD',' 超节点'));
    info=(width<405?'关联机型':family+' 系列整机')+' · '+refs.join('、');
-   foot=f.gen===1?'单颗 '+family+' 含 '+cc+' 个耦合式 AI Core':(isC?'单模组':'单颗 NPU')+' · '+f.dies+' 个计算 Die · '+vc+' AIV + '+cc+' AIC';
+   foot=f.gen===1?'单颗 '+family+' 含 '+cc+' 个耦合式 AI Core':(isC?'单模组':'单颗 NPU')+' · '+f.dies+' 个 AI Die · '+vc+' AIV + '+cc+' AIC';
    desc=sku+'。'+info+'。'+foot+'。'+f.mem+(newer?'，配备两个 IO Die。':family==='910A'?'，配备 Nimbus V3。':'。');
    return h;
  }
@@ -618,7 +642,7 @@
    const yc=top+h*.575;
    link(mid+7,yc,mid+gap-3,yc,true);
    txt(mid+gap/2+2,yc-13,newer?'灵衢':racks?'互联':a3?(gap<65?'主机':'主机传输'):'PCIe','sub');
-   if(width<650)foot=year+' · '+(width<322?'':use+' · ')+fm(n)+' × '+families[key].dies+' = '+fm(n*families[key].dies)+' 个计算 Die';
+   if(width<650)foot=year+' · '+(width<322?'':use+' · ')+fm(n)+' × '+families[key].dies+' = '+fm(n*families[key].dies)+' 个 AI Die';
  }
  function gridHost(H){
    const [,,,cpu,,,,ram]=products[product],tight=width<435,gap=tight?46:65;
@@ -660,7 +684,7 @@
    const bottom=H-2-(io?ioH+Math.min(28,H*.085):0),h=bottom-ay;
    for(let i=0;i<dies;i++){
      const x=2+i*(w+gap),cx=x+w/2,bw=w-16,ax=x+8;
-     const mem=isC?(w<190?'本地 HBM':'Die '+i+' 本地 HBM'):is310?'LPDDR4X':is950?f.mem+' × '+f.banks:family==='910A'?'HBM2 × 4':'HBM · 高带宽内存';
+     const mem=isC?(w<222?'本地 HBM':'AI Die '+i+' 本地 HBM'):is310?'LPDDR4X':is950?f.mem+' × '+f.banks:family==='910A'?'HBM2 × 4':'HBM · 高带宽内存';
      const amount=local?'64 GiB':is310?'每卡共 32 GB':'';
      rect(x,2,w,mh,mix(dev,7),6,mix(dev,32));
      if(is950&&w>420){
@@ -669,14 +693,14 @@
        txt(cx+pitch*f.banks/2+4,2+mh/2,mem,'b');
      }else{
        const icon=w>155,tx=cx+(icon?20:0);
-       if(icon&&!is310)hbm(cx-(is950?89:w<190?42:67),1+mh/2,dev,Math.min(.87,mh/47));
+       if(icon&&!is310)hbm(cx-(is950?89:w<222?42:72),1+mh/2,dev,Math.min(.87,mh/47));
        if(is310)dimm(cx-60,2+mh/2,60,dev);
        txt(tx,2+mh/2-(amount?mh*.21:0),mem,'b');
        if(amount)txt(tx,2+mh/2+mh*.21,amount,'sub');
      }
      link(cx,5+mh,cx,ay-3,true);
      if(is950)txt(cx+10,(ay+mh)/2+1,'内存接口','sub','start');
-     const cap=band(x,ay,w,h,dev,is950?'AI Die × 2':'计算 Die '+i,w<192?'':isC?'单 Die 核数':is950?'双 Die 核数合计':old?'耦合式':'分离式');
+     const cap=band(x,ay,w,h,dev,is950?'AI Die × 2':'AI Die '+i,w<200?'':isC?'单个 AI Die 核数':is950?'两个 AI Die 合计':old?'耦合式':'分离式');
      const space=Math.min(10,Math.max(4,h*.037)),y1=cap+space,cacheH=Math.max(local?30:21,Math.min(local?48:37,(h-35)*.24));
      box(ax,y1,bw,cacheH,dev,local||w<190?'L2 Cache':is950?'L2 Cache · 统一访问':'L2 Cache · 共享 SRAM',local?'168 MiB':'');
      const y=y1+cacheH+space,fh=bottom-space-y;
@@ -712,7 +736,7 @@
      if(is950)txt(width/2,(bottom+H-2-ioH)/2,'D2D','sub');
    }
    if(width>595&&(isC||family==='910B'))foot+=' · 未单列 IO Die';
-   if(width<415&&!old)foot=f.dies+' 个计算 Die · '+cc*2+' AIV + '+cc+' AIC';
+   if(width<415&&!old)foot=f.dies+' 个 AI Die · '+cc*2+' AIV + '+cc+' AIC';
  }
  function gridCore(H){
    const [ub,l1,ab,c,bt,fp]=capacities[core],older=core==='max'||core==='mini',modern=core==='a5';
@@ -893,7 +917,7 @@
  const desktop=matchMedia('(min-width:640px) and (min-height:540px)');
  desktop.addEventListener('change',()=>enlarge(null));
  document.addEventListener('keydown',event=>{
-   if(event.key==='Escape'&&document.body.dataset.focus){
+   if(event.key==='Escape'&&!catalog.open&&document.body.dataset.focus){
      const b=document.querySelector('.expanded .zoom');
      enlarge(null);b.focus({preventScroll:true});
    }
@@ -909,6 +933,7 @@
    });
    document.addEventListener('fullscreenchange',()=>{
      fullscreen.querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏';
+     fullscreen.setAttribute('aria-label',fullscreen.textContent.trim());
    });
  }
  const anchors=[...document.querySelectorAll('nav a')];
