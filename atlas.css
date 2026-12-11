@@ -1,44 +1,22 @@
 :root {
-  color-scheme: light dark;
-  --background: #fff;
-  --foreground: #142539;
-  --page:#dbe7f3;
-  --sky:#c8dbf3;
-  --haze:#d0edea;
-  --iris:#d9d9f2;
-  --glow:#f4f8fd;
-  --outline:#adbed2;
-  --shade:0 2px 4px #173f6c0b,0 10px 26px -8px #1a426427;
-  --accent:#285888;
-  --muted-foreground: rgb(26 28 31 / 49.4%);
-  --blue: #339cff;
-  --purple: #924ff7;
-  --orange: #e25507;
-  --green: #00a240;
-  --control: #fff;
-  --divider: rgb(36 62 90 / 17%);
-  --font-size-base: 1rem;
-  --sans: -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
-}
-@media (prefers-color-scheme:dark) {
-  :root {
-    --background: #172232;
-    --foreground: #eef4ff;
-    --page:#0c1524;
-    --sky:#132f4b;
-    --haze:#13353d;
-    --iris:#232442;
-    --glow:#101e30;
-    --outline:#405773;
-    --shade:0 4px 10px #0002,0 12px 38px -12px #0006;
-    --accent:#a2cdff;
-    --muted-foreground: rgb(255 255 255 / 49.8%);
-    --purple: #ad7bf9;
-    --orange: #fb6a22;
-    --green: #40c977;
-    --control: #202f44;
-    --divider: rgb(255 255 255 / 12%);
-  }
+  color-scheme:dark;
+  --background:#101b30;
+  --foreground:#f1f6ff;
+  --page:#060b18;
+  --sky:#172949;
+  --haze:#0d2d40;
+  --iris:#271f48;
+  --outline:#445874;
+  --shade:0 2px 4px #0308172b,0 14px 40px -13px #0103138c;
+  --accent:#abd9ff;
+  --blue:#70baff;
+  --purple:#c1a0ff;
+  --orange:#ffaf79;
+  --green:#76dfc4;
+  --control:#16253c;
+  --divider:rgb(210 226 255 / 17%);
+  --font-size-base:1rem;
+  --sans:-apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
 }
 * {box-sizing:border-box;}
 [hidden] {display:none!important;}
@@ -51,13 +29,17 @@
 html {
   scroll-padding-top:72px;min-height:100%;
   background:
-    radial-gradient(ellipse 55% 48% at 90% 20%,var(--haze),transparent),
-    radial-gradient(ellipse 54% 64% at -4% 103%,var(--iris),transparent),
-    radial-gradient(ellipse 52% 45% at 7% 13%,var(--sky),transparent),
-    linear-gradient(133deg,var(--page) 10%,var(--glow) 52%,var(--page) 94%);
+    radial-gradient(ellipse 62% 62% at 103% 19%,var(--haze),transparent 79%),
+    radial-gradient(ellipse 52% 56% at 4% 102%,var(--iris),transparent 84%),
+    radial-gradient(ellipse 48% 50% at 12% 0%,var(--sky),transparent 90%),
+    linear-gradient(143deg,#0a1027,var(--page) 54%,#0e1531);
   background-attachment:fixed;
 }
-#particles {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+#particles {
+  position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
+  --header-fade:linear-gradient(to bottom,#0003 clamp(40px,6.5vh,75px),#000 clamp(86px,13vh,155px));
+  mask-image:var(--header-fade);
+}
 body {margin:0 auto;width:min(100%,2250px);color:var(--foreground);font:400 1rem/1.5 var(--sans);}
 header,footer,.atl-head,button,nav {display:flex;align-items:center;}
 header {gap:11px;padding-inline:var(--edge);height:clamp(54px,8.7dvh,96px);}
@@ -204,8 +186,18 @@ body[data-focus] .plate {padding:16px;}
 }
 /* Each panel spans two of four equal tracks. The first starts one track down. */
 @media(min-width:740px) and (min-height:540px) {
+  body:not([data-focus]) {--bridge:clamp(22px,2.65vw,54px);}
+  /* Keep the two hardware connections clearer than the moving star lines. */
+  body:not([data-focus]) #particles {
+    --offset:calc((min(100%,2250px) - 2 * var(--edge) + var(--bridge)) / 6);
+    --dim:calc(50% - var(--offset));
+    --soft:calc(50% + var(--offset));
+    mask-image:var(--header-fade),linear-gradient(to right,
+      #000 calc(var(--dim) - var(--bridge)),#0002 var(--dim),#000 calc(var(--dim) + var(--bridge)),
+      #000 calc(var(--soft) - var(--bridge)),#0002 var(--soft),#000 calc(var(--soft) + var(--bridge)));
+    mask-composite:intersect;
+  }
   body:not([data-focus]) .machine {
-    --bridge:clamp(22px,2.65vw,54px);
     grid-template-areas:
       ".      .      cpu .   ."
       "system host   cpu .   ."
@@ -295,7 +287,7 @@ html:has(#catalog[open]) {overflow:hidden;}
   width:min(940px,96vw);max-width:none;max-height:94vh;max-height:94dvh;
   color:var(--foreground);background:var(--background);border:1px solid var(--outline);
   border-radius:18px;padding:0;box-shadow:0 22px 80px #08182e42;
-  --system-ink:#3769a6;--cpu-ink:#7754a8;--npu-ink:#137967;--die-ink:#aa5a2b;
+  --system-ink:#90bdff;--cpu-ink:#c4a6ff;--npu-ink:#7de0c6;--die-ink:#ffc58f;
 }
 #catalog[open] {display:flex;flex-direction:column;overflow:hidden;}
 #catalog::backdrop {background:rgb(16 35 62 / 33%);backdrop-filter:blur(5px);}
@@ -324,9 +316,6 @@ html:has(#catalog[open]) {overflow:hidden;}
   background:color-mix(in srgb,var(--tone) var(--strength),var(--background));z-index:1;
 }
 #catalog p {margin:12px 22px 16px;color:var(--subtle);font-size:13px;}
-@media(prefers-color-scheme:dark){
-  #catalog {--system-ink:#90bdff;--cpu-ink:#c4a6ff;--npu-ink:#7de0c6;--die-ink:#ffc58f;}
-}
 @media(max-width:670px){
   .catalog-heading {padding:12px;}
   .catalog-scroll {margin:0 9px;}
@@ -337,29 +326,50 @@ html:has(#catalog[open]) {overflow:hidden;}
   #catalog :is(th,td):nth-child(2) {width:12%;}
 }
 
-/* Tinted diagram surfaces and a warm selection scale, including in dark mode. */
+/* The panels are warm reading surfaces even on a system using a dark theme.
+   Keep the functional colors inside each hardware diagram independent. */
 :root {
-  --pick:#ffbd73;--pick-ink:#562704;--match:#ffebc9;--match-ink:#724215;
-  --pick-line:#df8436;--pick-control:#ffe0b1;--hover-choice:#e9f1fa;
-  --sys-bg:#edf5ff;--host-bg:#f3eefe;--dev-bg:#e9f8f2;--die-bg:#fff2e6;
+  --pick:#ffb867;--pick-ink:#492206;--match:#5b3c22;--match-ink:#ffe1b0;
+  --pick-line:#efaa59;--hover-choice:#284160;
 }
-@media(prefers-color-scheme:dark){
-  :root {
-    --pick:#bd6927;--pick-ink:#fff9ed;--match:#593c23;--match-ink:#ffdfac;
-    --pick-line:#e5a669;--pick-control:#653d21;--hover-choice:#253752;
-    --sys-bg:#172b42;--host-bg:#28243f;--dev-bg:#112f30;--die-bg:#30272b;
-  }
-}
-.plate.system {--background:var(--sys-bg);--edge-color:#6c96cb;}
-.plate.cpu {--background:var(--host-bg);--edge-color:#9871cf;}
-.plate.npu {--background:var(--dev-bg);--edge-color:#4aab8c;}
-.plate.core {--background:var(--die-bg);--edge-color:#db9356;}
+.plate.system {--background:#fbe4ac;--edge-color:#ffda92;}
+.plate.cpu {--background:#f6d7e0;--edge-color:#ffa8b1;}
+.plate.npu {--background:#ffd2b8;--edge-color:#ffad89;}
+.plate.core {--background:#fff1db;--edge-color:#efc8a2;}
 .plate {
+  color-scheme:light;
+  --foreground:#272437;
+  --control:#fff8ef;
+  --subtle:#5c5260;
+  --muted-foreground:#665868;
+  --divider:rgb(70 50 30 / 16%);
+  --blue:#197ddb;--purple:#8752d7;--orange:#dd5b16;--green:#009768;
+  --pick-control:#ffcf91;--pick-line:#d37a2b;
+  color:var(--foreground);
   grid-template-columns:minmax(0,1fr);
-  border-color:color-mix(in srgb,var(--edge-color) 46%,var(--outline));
-  background:linear-gradient(115deg,color-mix(in srgb,var(--background) 93%,var(--control)),var(--background));
+  border-color:color-mix(in srgb,var(--edge-color) 60%,white);
+  background:linear-gradient(130deg,color-mix(in srgb,var(--background) 67%,#fff),var(--background));
+}
+.plate .atl-fig {
+  --background:#fffaf6;
+  --trace:#706879;--wire:#beb4b8;
 }
 .plate .atl-head {min-width:0;}
+.plate .zoom:hover {--page:#fff7eb;}
+.plate .zoom[aria-expanded=true] {color:#4b3c3a;}
+.plate .atl-reference th {background:color-mix(in srgb,var(--background) 85%,#fff);}
+.brand {filter:drop-shadow(0 0 7px #8bbcff30);}
+header>span,footer {color:#afc2dc;}
+header h1 {text-shadow:0 1px 16px #7fb8ff24;}
+.toolbar button,.compare-control {backdrop-filter:blur(10px);}
+footer a {color:#c6e4ff;}
+@media(prefers-color-scheme:dark){
+  .plate.system {--background:#efd5a4;}
+  .plate.cpu {--background:#e9cdd5;}
+  .plate.npu {--background:#f1c3a9;}
+  .plate.core {--background:#f0e3d3;}
+  .plate .atl-fig {--background:#f9f2ed;}
+}
 .choice {
   justify-content:flex-start;white-space:nowrap;font-weight:550;
   background-color:color-mix(in srgb,var(--pick-control) 85%,var(--background));

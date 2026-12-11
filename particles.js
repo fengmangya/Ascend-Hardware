@@ -1,4 +1,5 @@
-/* Transparent star field with slowly precessing dust clouds and a local gravity well. */
+/* A slow star field, a changing graph of nearby stars, and pointer flybys.
+   All animation is behind the opaque diagrams and uses CSS pixels. */
 (() => {
   'use strict';
   const canvas = document.getElementById('particles');
@@ -6,217 +7,214 @@
   const catalog = document.getElementById('catalog');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-
-  const dark = matchMedia('(prefers-color-scheme: dark)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'ascend-hardware.particles';
-  const tau = 2*Math.PI;
-  const rand = (min,max) => min + Math.random()*(max-min);
   let enabled = !reduce.matches;
-  try { enabled = enabled && localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
+  try { enabled = enabled && localStorage.getItem(key) !== 'off'; } catch { /* No persistent preferences. */ }
 
-  let w, h, radius, colors, fog, time = 0, last = 0, frame = 0, timer = 0;
-  const stars = [], clouds = [];
-  const well = {x:0, y:0, tx:0, ty:0, strength:0, active:false};
+  const tau = 2*Math.PI, rand = (a,b) => a+Math.random()*(b-a);
+  const colors = ['#8ed4ff','#acbaff','#87e1e5','#d8cbff','#ffdba9'];
+  const nodes=[], dust=[], edges=new Map();
+  const well={x:0,y:0,tx:0,ty:0,active:false,strength:0};
+  let w=0,h=0,range=0,radius=0,last=0,time=0,frame=0,timer=0;
   const allowed = () => enabled && !document.hidden && !catalog.open;
 
-  // Pre-render the soft, translucent light around the denser parts of a cloud.
-  function palette() {
-    colors = dark.matches ?
-      ['#7fb6ff','#68dfd8','#b4a2ff','#c7e3ff'] : ['#3773ac','#14858d','#7664ad','#5d87b7'];
-    fog = colors.map(color=>{
-      const tile = document.createElement('canvas');
-      tile.width = tile.height = 192;
-      const brush = tile.getContext('2d');
-      const gradient = brush.createRadialGradient(96,96,0,96,96,96);
-      gradient.addColorStop(0,color+'49');
-      gradient.addColorStop(.4,color+'21');
-      gradient.addColorStop(1,color+'00');
-      brush.fillStyle = gradient;
-      brush.fillRect(0,0,192,192);
-      return tile;
-    });
-  }
+  // Cache the soft halo. Only a few of the brightest stars get diffraction spikes.
+  const halos = colors.map(ink=>{
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=64;
+    const brush=tile.getContext('2d'), glow=brush.createRadialGradient(32,32,0,32,32,32);
+    for(const [r,a] of [[0,'fb'],[.1,'a2'],[.25,'4f'],[.55,'16'],[1,'00']])glow.addColorStop(r,ink+a);
+    brush.fillStyle=glow;brush.fillRect(0,0,64,64);
+    return tile;
+  });
 
-  // Choose a new composition in the unobstructed parts of this particular layout.
-  function openSpace() {
-    const boxes = [...document.querySelectorAll('header,.plate')].map(el=>el.getBoundingClientRect())
-      .filter(b=>b.width && b.height);
-    let best = -1, x, y;
-    for (let i=0;i<84;i++) {
-      const px=rand(.035,.965)*w, py=rand(.07,.96)*h;
-      let score=Math.min(px, w-px, py, h-py);
-      for (const b of boxes) {
-        score=Math.min(score,Math.hypot(Math.max(b.left-px,px-b.right,0),Math.max(b.top-py,py-b.bottom,0)));
-      }
-      for (const c of clouds) {
-        if (Math.hypot(c.x-px,c.y-py)<c.size*1.65) score=0;
-      }
-      score*=rand(.68,1.25);
-      if (score>best) { x=px; y=py; best=score; }
-    }
-    return {x,y};
+  // Randomized positions within cells leave both long, sparse chains and
+  // small groups instead of a fixed illustration or an all-to-all web.
+  function point(x,y,near){
+    const a=rand(0,tau), speed=near?rand(4,13):rand(.7,3.8);
+    const bright=Math.random()**3;
+    return {x,y,near,phase:rand(0,tau),a,speed,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      color:Math.random()<.065?4:Math.floor(rand(0,4)),alpha:near ? .62+bright*.33:.15+bright*.47,
+      r:near?rand(1.05,1.7)+bright*.95:rand(.34,.74)+bright*.44,
+      flare:near&&bright>.73,pass:0,cool:0,heat:0,trail:[],neighbors:[]};
   }
-
-  function star(color) {
-    const depth = Math.random()**2;
-    return {color,depth,r:rand(.42,.85)+depth*.72,opacity:rand(.16,.38)+depth*.16,
-      phase:rand(0,tau),dx:0,dy:0,vx:0,vy:0};
-  }
-
-  function build() {
-    if (!enabled) return;
-    w=canvas.clientWidth;
-    h=canvas.clientHeight;
-    if (!w || !h) return;
-    const density=Math.min(devicePixelRatio || 1,1.8,Math.sqrt(3300000/(w*h)));
+  function build(){
+    if(!enabled)return;
+    w=canvas.clientWidth;h=canvas.clientHeight;
+    if(!w||!h)return;
+    const density=Math.min(devicePixelRatio||1,2,Math.sqrt(4100000/(w*h)));
     canvas.width=Math.round(w*density);
     canvas.height=Math.round(h*density);
     ctx.setTransform(density,0,0,density,0,0);
-    stars.length=clouds.length=0;
-    radius=Math.min(250,Math.max(110,Math.min(w,h)*.275));
-    const count=Math.min(1450,Math.round(w*h/1340));
-    for (let i=0;i<count;i++) {
-      stars.push({...star(i%4),x:rand(-8,w+8),y:rand(-8,h+8)});
+    nodes.length=dust.length=0;
+    edges.clear();
+    const step=Math.max(68,Math.min(89,w/17),Math.sqrt(w*h/355));
+    range=step*1.63;
+    radius=Math.min(235,Math.max(125,Math.min(w,h)*.27));
+    const nx=Math.ceil(w/step),ny=Math.ceil(h/step);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=(i+rand(-.06,1.06))*w/nx,y=(j+rand(-.06,1.06))*h/ny;
+      nodes.push(point(x,y,true));
     }
-    const n=w<690 ? 1 : w*h<980000 ? 2 : 3;
-    const offset=Math.floor(rand(0,3));
-    for (let i=0;i<n;i++) {
-      const pos=openSpace();
-      const size=Math.min(345,w*.34,h*.36)*rand(.78,1.14);
-      const color=(i+offset)%3;
-      const cloud={...pos,size,color,tilt:rand(-.62,.62),flat:rand(.21,.40),
-        phase:rand(0,tau),speed:rand(.024,.05)*(Math.random()<.5 ? -1 : 1),dust:[],arcs:[]};
-      for (let j=0;j<size*1.62;j++) {
-        // A broad spread of orbital periods prevents a repeating loop.
-        const orbit=rand(.19,1.13);
-        const angle=rand(0,tau);
-        const scatter=(Math.random()+Math.random()-1)*size;
-        cloud.dust.push({...star(j%5===0 ? 3 : color),orbit,angle,
-          speed:rand(.65,1.3)/Math.pow(.29+orbit,1.35),
-          height:scatter*(j%4===0 ? .26 : .044)});
-      }
-      for (let j=0;j<9;j++) {
-        cloud.arcs.push({r:rand(.32,1.14),start:rand(0,tau),length:rand(.42,2.4),speed:rand(.65,1.6)});
-      }
-      clouds.push(cloud);
-    }
+    const count=Math.min(2100,Math.round(w*h/1090));
+    for(let i=0;i<count;i++)dust.push(point(rand(0,w),rand(0,h),false));
     paint(0);
   }
 
-  // Each point keeps its own velocity relative to the background flow. Attraction
-  // weakens smoothly at the edge; a sideways force makes the particles spiral in.
-  function paintStar(p,x,y,dt) {
-    const dx=well.x-x-p.dx, dy=well.y-y-p.dy;
-    const d2=dx*dx+dy*dy;
-    const pull=well.strength*Math.max(0,1-d2/(radius*radius))**2;
-    if (pull || p.dx || p.dy) {
-      const gravity=pull*(8+p.depth*6);
-      const spin=pull*6.8;
-      const drag=Math.exp(-2.3*dt);
-      p.vx=(p.vx+(dx*gravity-dy*spin-2.5*p.dx)*dt)*drag;
-      p.vy=(p.vy+(dy*gravity+dx*spin-2.5*p.dy)*dt)*drag;
-      p.dx+=p.vx*dt;
-      p.dy+=p.vy*dt;
-      if (!pull && Math.abs(p.dx)+Math.abs(p.dy)+Math.abs(p.vx)+Math.abs(p.vy)<.08) {
-        p.dx=p.dy=p.vx=p.vy=0;
+  // Give a star a nonzero impact parameter and enough energy to escape.
+  // The softened central force bends the path, but never pins it to the cursor.
+  function launch(p,dx,dy,d){
+    const size=radius/215, mu=1230000*size**3;
+    const peri=Math.min(d*.74,rand(19,51)*size);
+    const excess=rand(78,125)*size, soft=14*size;
+    const speed2=r=>excess*excess+2*mu/Math.hypot(r,soft);
+    const tangential=peri*Math.sqrt(speed2(peri))/d;
+    const inward=Math.sqrt(Math.max(0,speed2(d)-tangential*tangential));
+    const spin=Math.random()<.79?1:-1;
+    p.vx=(dx*inward-dy*spin*tangential)/d;
+    p.vy=(dy*inward+dx*spin*tangential)/d;
+    p.pass=1.48;p.cool=rand(3.6,6.4);
+  }
+  function advance(p,dt){
+    const dx=well.x-p.x,dy=well.y-p.y,d2=dx*dx+dy*dy;
+    p.cool=Math.max(0,p.cool-dt);
+    // Stagger encounters. A stationary cursor does not sweep the field empty.
+    if(well.active&&!p.cool&&d2<radius*radius&&d2>625){
+      const rate=(p.near?1.8:1.15)*(1-d2/(radius*radius))**1.4;
+      if(Math.random()<rate*dt)launch(p,dx,dy,Math.sqrt(d2));
+    }
+    if(p.pass>0){
+      const s=radius/215,mu=1230000*s**3,soft2=(14*s)**2;
+      // Small symplectic steps preserve the curved trajectory on slow displays.
+      const steps=Math.max(1,Math.ceil(dt/.009)),delta=dt/steps;
+      for(let i=0;i<steps;i++){
+        const ax=well.x-p.x,ay=well.y-p.y;
+        const k=mu*well.strength*delta/(ax*ax+ay*ay+soft2)**1.5;
+        p.vx+=ax*k;p.vy+=ay*k;
+        p.x+=p.vx*delta;p.y+=p.vy*delta;
       }
-      x+=p.dx;
-      y+=p.dy;
+      p.pass-=dt;
+      if(!well.active||d2>radius*radius||Math.hypot(p.vx,p.vy)>460*s)p.pass=0;
+    }else{
+      const angle=p.a+.7*Math.sin(.088*time+p.phase)+.36*Math.cos(p.y*.008+time*.061);
+      const damping=1-Math.exp(-dt*(p.cool>0?2.2:.7));
+      p.vx+=(Math.cos(angle)*p.speed-p.vx)*damping;
+      p.vy+=(Math.sin(angle)*p.speed-p.vy)*damping;
+      p.x+=dt*p.vx;p.y+=dt*p.vy;
     }
-    if (x<-5 || y<-5 || x>w+5 || y>h+5) return;
-    const r=p.r*(1+.56*pull);
-    const alpha=p.opacity*(.84+.16*Math.sin(time*(.32+.31*p.depth)+p.phase));
-    const ink=colors[p.color];
-    if (pull>.07 && p.vx*p.vx+p.vy*p.vy>500) {
-      ctx.strokeStyle=ink;
-      ctx.lineWidth=.85;
-      ctx.globalAlpha=.46*pull;
-      ctx.beginPath();
-      ctx.moveTo(x,y);
-      ctx.quadraticCurveTo(x-.046*p.vx,y-.046*p.vy,x-.09*p.vx-.014*p.vy,y-.09*p.vy+.014*p.vx);
-      ctx.stroke();
+    const v2=p.vx*p.vx+p.vy*p.vy;
+    p.heat=Math.min(1,Math.max(0,(Math.sqrt(v2)-20)/145));
+    if(p.x< -15||p.x>w+15||p.y< -15||p.y>h+15){
+      p.x=(p.x+w+45)%(w+30)-15;
+      p.y=(p.y+h+45)%(h+30)-15;
+      p.trail.length=0;
+      p.pass=0;
     }
-    ctx.fillStyle=ink;
-    ctx.globalAlpha=Math.min(.86,alpha*(1+pull*1.7));
-    ctx.beginPath();
-    ctx.arc(x,y,r,0,tau);
-    ctx.fill();
+    if(p.heat>.1){
+      p.trail.push([p.x,p.y]);
+      if(p.trail.length>6)p.trail.shift();
+    }else p.trail.length=0;
   }
 
-  function paintCloud(c,dt) {
-    const t=c.phase+time*c.speed;
-    const x=c.x+c.size*.115*Math.cos(t*1.19);
-    const y=c.y+c.size*.085*Math.sin(1.73*t);
-    const tilt=c.tilt+.24*Math.sin(t*.87);
-    const flat=c.flat+.064*Math.cos(1.41*t);
-    const co=Math.cos(tilt), si=Math.sin(tilt);
-    const s=c.size;
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.rotate(tilt);
-    ctx.globalAlpha=dark.matches ? .43 : .30;
-    ctx.drawImage(fog[c.color],-1.42*s,-flat*1.7*s,2.84*s,flat*3.4*s);
-    ctx.globalAlpha=.29;
-    ctx.drawImage(fog[(c.color+1)%3],s*(.34*Math.sin(t)-.7),-flat*s,1.4*s,flat*2*s);
-    ctx.scale(1,flat);
-    ctx.lineWidth=1.1;
-    for (const a of c.arcs) {
-      const start=a.start+t*a.speed,end=start+a.length,r=s*a.r;
-      const gradient=ctx.createLinearGradient(Math.cos(start)*r,Math.sin(start)*r,Math.cos(end)*r,Math.sin(end)*r);
-      gradient.addColorStop(0,colors[c.color]+'00');
-      gradient.addColorStop(.54,colors[c.color]+'42');
-      gradient.addColorStop(1,colors[c.color]+'00');
-      ctx.strokeStyle=gradient;
-      ctx.globalAlpha=.78;
-      ctx.beginPath();
-      ctx.arc(0,0,r,start,end);
-      ctx.stroke();
+  function linkStars(dt){
+    const limit=range*range;
+    for(const p of nodes)p.neighbors.length=0;
+    // Keep the nearest two edges plus occasional short triangle closures.
+    // Fade in new links and fade out old ones as neighbors drift past.
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i];
+      for(let j=i+1;j<nodes.length;j++){
+        const b=nodes[j],dx=a.x-b.x,dy=a.y-b.y;
+        const distance=dx*dx+dy*dy;
+        if(distance>=limit||distance<36)continue;
+        a.neighbors.push({id:j,distance});b.neighbors.push({id:i,distance});
+      }
     }
-    ctx.restore();
-    for (const p of c.dust) {
-      p.angle+=dt*c.speed*p.speed;
-      const r=p.orbit*s*(1+.07*Math.sin(2*p.angle+t));
-      const u=r*Math.cos(p.angle);
-      const v=r*Math.sin(p.angle)*flat+p.height+.036*s*Math.sin(3*p.angle+t)*p.orbit;
-      paintStar(p,x+co*u-si*v,y+si*u+co*v,dt);
+    for(const edge of edges.values())edge.target=0;
+    for(let i=0;i<nodes.length;i++){
+      const p=nodes[i],candidates=p.neighbors;
+      candidates.sort((a,b)=>a.distance-b.distance);
+      for(let k=0;k<Math.min(3,candidates.length);k++){
+        const {id,distance}=candidates[k];
+        if(k===2&&distance>limit*.39)break;
+        const key=Math.min(i,id)*nodes.length+Math.max(i,id);
+        const target=(1-distance/limit)**1.32*(k===2 ? .43 : 1);
+        let edge=edges.get(key);
+        if(!edge){
+          edge={a:p,b:nodes[id],brightness:dt?0:target,target:0};
+          edges.set(key,edge);
+        }
+        edge.target=Math.max(edge.target,target);
+      }
+    }
+    ctx.lineWidth=.9;
+    for(const [key,e] of edges){
+      const {a,b}=e;
+      const d2=(a.x-b.x)**2+(a.y-b.y)**2;
+      const heat=Math.max(a.heat,b.heat);
+      e.brightness+=(e.target-e.brightness)*(1-Math.exp(-dt*(5+12*heat)));
+      if(d2>limit*1.3||(!e.target&&e.brightness<.014)){
+        edges.delete(key);continue;
+      }
+      ctx.strokeStyle=colors[a.color];
+      ctx.globalAlpha=e.brightness*(.49+heat*.19);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
     }
   }
+  function paintPoint(p){
+    const {x,y,r,heat,color,trail}=p;
+    if(x< -10||x>w+10||y< -10||y>h+10)return;
+    const brightness=p.alpha*(.87+.13*Math.sin(time*.93+p.phase));
+    const opacity=Math.min(1,brightness+heat*.35);
+    if(trail.length>1){
+      ctx.lineWidth=p.near ? 1 : .68;ctx.strokeStyle=colors[color];
+      for(let i=1;i<trail.length;i++){
+        ctx.globalAlpha=opacity*heat*.58*i/trail.length;
+        ctx.beginPath();ctx.moveTo(...trail[i-1]);ctx.lineTo(...trail[i]);ctx.stroke();
+      }
+    }
+    if(p.near||heat>.2){
+      const halo=r*(5.8+3.3*heat);
+      ctx.globalAlpha=opacity*.88;
+      ctx.drawImage(halos[color],x-halo,y-halo,2*halo,2*halo);
+    }
+    if(p.flare){
+      ctx.globalAlpha=.5*brightness;ctx.strokeStyle=colors[color];ctx.lineWidth=.75;
+      ctx.beginPath();ctx.moveTo(x-r*3,y);ctx.lineTo(x+r*3,y);
+      ctx.moveTo(x,y-r*3.5);ctx.lineTo(x,y+r*3.5);ctx.stroke();
+    }
+    ctx.globalAlpha=opacity;
+    ctx.fillStyle=p.flare||heat>.64?'#f4faff':colors[color];
+    ctx.beginPath();ctx.arc(x,y,r*(1+.15*heat),0,tau);ctx.fill();
+  }
 
-  function paint(dt) {
+  function paint(dt){
     time+=dt;
     ctx.clearRect(0,0,w,h);
-    const follow=1-Math.exp(-dt*13);
-    well.x+=(well.tx-well.x)*follow;
-    well.y+=(well.ty-well.y)*follow;
-    well.strength+=((well.active?1:0)-well.strength)*(1-Math.exp(-dt*6));
-    if (well.strength<.002 && !well.active) well.strength=0;
-    for (const s of stars) {
-      const travel=(1.5+4*s.depth)*dt;
-      s.x+=travel*(.4+Math.cos(.009*s.y+time*.083+s.phase));
-      s.y+=travel*Math.sin(.006*s.x-time*.119+s.phase*.3);
-      if (s.x>w+8) s.x=-8;
-      if (s.x<-8) s.x=w+8;
-      if (s.y>h+8) s.y=-8;
-      if (s.y<-8) s.y=h+8;
-      paintStar(s,s.x,s.y,dt);
+    const follow=1-Math.exp(-dt*16);
+    well.x+=(well.tx-well.x)*follow;well.y+=(well.ty-well.y)*follow;
+    well.strength+=((well.active?1:0)-well.strength)*(1-Math.exp(-dt*7));
+    if(well.strength>.006){
+      ctx.globalAlpha=.095*well.strength;
+      ctx.drawImage(halos[1],well.x-radius,well.y-radius,radius*2,radius*2);
     }
-    for (const cloud of clouds) paintCloud(cloud,dt);
-    if (well.strength) {
-      ctx.globalAlpha=well.strength*.39;
-      ctx.drawImage(fog[0],well.x-radius,well.y-radius,2*radius,2*radius);
-    }
+    for(const p of dust){advance(p,dt);paintPoint(p)}
+    for(const p of nodes)advance(p,dt);
+    linkStars(dt);
+    for(const p of nodes)paintPoint(p);
     ctx.globalAlpha=1;
   }
-
   function tick(now) {
     frame=0;
     if (!allowed()) return;
+    // Skip redundant paints on high-refresh displays during a flyby.
+    if (now-last<14.5) { frame=requestAnimationFrame(tick); return; }
     paint(Math.min(.085,Math.max(0,(now-last)/1000)));
     last=now;
     // Sleep between frames while reading. Only the small interaction zone needs
     // the higher refresh rate, and no work is scheduled in a hidden document.
-    const wait=well.active || well.strength>.04 ? 15 : w<690 ? 74 : 46;
+    const wait=well.active || well.strength>.04 ? 0 : w<690 ? 70 : 34;
     timer=setTimeout(()=>{ timer=0; frame=requestAnimationFrame(tick); },wait);
   }
   function wake() {
@@ -251,7 +249,8 @@
     toggle.title=enabled ? '关闭背景粒子' : '开启背景粒子';
     if (enabled) build();
     else {
-      stars.length=clouds.length=0;
+      dust.length=nodes.length=0;
+      edges.clear();
       canvas.width=canvas.height=0;
     }
     sync();
@@ -266,7 +265,6 @@
   reduce.addEventListener('change',()=>{
     if (reduce.matches) { enabled=false; apply(); }
   });
-  dark.addEventListener('change',palette);
   addEventListener('pointermove',move,{passive:true});
   addEventListener('blur',release);
   document.documentElement.addEventListener('pointerleave',release);
@@ -275,6 +273,5 @@
   new ResizeObserver(()=>{
     if (enabled && (canvas.clientWidth!==w || canvas.clientHeight!==h)) build();
   }).observe(canvas);
-  palette();
   apply();
 })();
