@@ -339,70 +339,18 @@ html:has(#catalog[open]) {overflow:hidden;}
   --trace:#40546e;--wire:#90a3b9;
 }
 .plate .atl-head {min-width:0;}
-/* The card stays still. A soft edge, scattered pixels and a narrow strip of light
-   cross it together. The fixed grid underneath resolves into the actual diagram. */
-@keyframes resolve-card {
-  from {mask-position:100% 0;}
-  to   {mask-position:0 0;}
+/* Only the opening owns these layers. The steady-state diagrams have no filter. */
+.machine[data-reveal=enter] .plate {opacity:var(--presence,0);}
+.machine[data-reveal=enter] :is(.host-branch,.device-branch),
+body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0);}
+.machine[data-reveal=enter] .die-branch {opacity:var(--link,0);}
+.machine .motes {
+  position:absolute;pointer-events:none;z-index:1;
+  inset:0;display:block;width:100%;height:100%;
 }
-@keyframes trace-front {
-  from {mask-position:100% 0;background-position:100% 0,0 0,0 0,0 0;}
-  to   {mask-position:0 0;background-position:0 0,0 0,0 0,0 0;}
-}
-@keyframes connect-up {
-  from {opacity:0;transform:scaleY(0);}
-  to {opacity:1;transform:scaleY(1);}
-}
-@keyframes connect-across {
-  from {opacity:0;transform:scaleX(0);}
-  to {opacity:1;transform:scaleX(1);}
-}
-@media (prefers-reduced-motion:no-preference) {
-  @supports (mask-image:linear-gradient(black,transparent)) {
-    .machine[data-reveal] {
-      --step:375ms;--sweep:570ms;
-      --raster:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 110' preserveAspectRatio='none'%3E%3Cpath stroke='black' stroke-width='3' d='M512 2h19m9 0h4M490 14h46m16 0h8M530 23h14m6 0h3M492 35h26m9 0h7M498 47h59m9 0h3M537 59h15M503 68h34m15 0h6M518 82h33M515 96h12m9 0h5M548 105h5'/%3E%3Cpath opacity='.55' stroke='black' stroke-width='2' d='M542 7h23m10 0h4M527 20h6m12 0h18M566 35h4M539 41h12M573 52h8M510 55h37M561 72h12M519 77h9M510 89h61m8 0h3M551 101h18'/%3E%3C/svg%3E");
-    }
-    .machine[data-reveal] .plate {
-      --delay:var(--step);
-      position:relative;
-    }
-    .machine[data-reveal] .system {--delay:0ms;}
-    .machine[data-reveal] .core {--delay:calc(2 * var(--step));}
-    .machine[data-reveal=enter] .plate {
-      mask-image:linear-gradient(90deg,#000 40%,#000e 45%,#0009 49%,#0002 54%,transparent 59%),var(--raster);
-      mask-size:250% 100%,250% 110px;
-      mask-repeat:repeat-y;
-      animation:resolve-card var(--sweep) linear var(--delay) both;
-    }
-    .machine[data-reveal] .plate::after {
-      content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
-      background:
-        linear-gradient(90deg,transparent 40%,#96eeff75 45%,#c6faff 47.4%,#fff 47.6%,#55e0ff 47.85%,#0788b740 49%,#0d6c971a 54%,#7defff 59%),
-        radial-gradient(circle at 1px 1px,#e3fbff 1px,transparent 1.4px),
-        linear-gradient(90deg,#a2eeff91 1px,transparent 1px),
-        linear-gradient(#a2eeff91 1px,#093e5e80 1px);
-      background-size:250% 100%,9px 9px,18px 18px,18px 18px;
-      mask-image:linear-gradient(90deg,transparent 40%,#0006 44%,#000 47% 59%,transparent 60%);
-      mask-size:250% 100%;
-      animation:trace-front var(--sweep) linear var(--delay) both;
-    }
-    .machine[data-reveal=enter]::before,.machine[data-reveal=enter] .branch {
-      transform-origin:left center;
-      animation:connect-across 155ms ease-out calc(var(--step) - 48ms) backwards;
-    }
-    .machine[data-reveal=enter] :is(.device-branch,.host-branch) {
-      animation-name:connect-up;transform-origin:top;
-    }
-    .machine[data-reveal=enter] .host-branch {transform-origin:bottom;}
-    .machine[data-reveal=enter] .die-branch {animation-delay:calc(2 * var(--step) - 48ms);}
-    /* A model swap keeps every label readable and only traces the new path. */
-    .machine[data-reveal=change] {--step:120ms;--sweep:310ms;}
-    .machine[data-reveal=change] .plate::after {opacity:.28;}
-    @media(max-width:739px),(max-height:539px) {
-      .machine[data-reveal=enter] {--step:155ms;--sweep:440ms;}
-    }
-  }
+@media (prefers-reduced-motion:reduce) {
+  .machine[data-reveal] .plate,.machine[data-reveal] .branch {opacity:1!important;filter:none!important;}
+  .machine .motes {display:none;}
 }
 .plate .zoom:hover {--page:#fff;}
 .plate .zoom[aria-expanded=true] {color:var(--foreground);}

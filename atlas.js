@@ -1157,10 +1157,177 @@
  const goBack=document.getElementById('back-to-compare');
  const desktop=matchMedia('(min-width:640px) and (min-height:540px)');
  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
- function reveal(node,phase){
-   if(quiet.matches||document.hidden||catalog.open||document.body.hasAttribute('data-focus'))return;
-   node.dataset.reveal=phase;
+ // The arrival map is shared by the drifting grains and the real DOM surface.
+ // Its contours grow in several places, with a gentle bias toward the left.
+ const forming=new Map(),fieldsByShape=new Map();
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ let filterSerial=0;
+ function arrivalMap(index){
+   if(fieldsByShape.has(index))return fieldsByShape.get(index);
+   const map=document.createElement('canvas'),w=map.width=300,h=map.height=220;
+   const ctx=map.getContext('2d'),image=ctx.createImageData(w,h);
+   const values=new Float32Array(w*h);
+   let seed=9247+index*827;
+   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+   // Interpolate multiple scales of noise, from broad folds to individual grains.
+   for(const [n,amplitude] of [[4,.16],[8,.087],[17,.048],[36,.025],[78,.017],[160,.012]]){
+     const stride=n+1,lattice=Float32Array.from({length:stride*stride},()=>random()-.5);
+     for(let y=0;y<h;y++){
+       const v=y*n/h,iy=Math.floor(v),fy=ease(v-iy);
+       for(let x=0;x<w;x++){
+         const u=x*n/w,ix=Math.floor(u),fx=ease(u-ix),i=iy*stride+ix;
+         const a=lattice[i]+fx*(lattice[i+1]-lattice[i]);
+         const b=lattice[i+stride]+fx*(lattice[i+stride+1]-lattice[i+stride]);
+         values[y*w+x]+=amplitude*(a+fy*(b-a));
+       }
+     }
+   }
+   const flip=index%2,shift=random()*.17;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const u=x/w,v=flip?1-y/h:y/h,i=y*w+x,fold=values[i];
+     const px=u+fold*.54,py=v+fold*.38;
+     const island=Math.min(Math.hypot(px-.19,py-.39-shift),
+       .085+Math.hypot(px-.49,py-.18),.03+Math.hypot(px-.63,py-.77),
+       .065+Math.hypot(px-.85,py-.32));
+     const rim=Math.max(0,1-8*Math.min(u,1-u,v,1-v));
+     const arrival=.135+.415*u+.415*island+fold+.073*rim+(random()-.5)*.038;
+     values[i]=Math.min(.89,Math.max(.11,arrival));
+     image.data[4*i+3]=Math.round(255*(1-values[i]));
+   }
+   ctx.putImageData(image,0,0);
+   const field={url:map.toDataURL(),at:(u,v)=>values[Math.floor(v*h)*w+Math.floor(u*w)]};
+   fieldsByShape.set(index,field);
+   return field;
  }
+ function dissolve(defs,panel,field){
+   const id='coalescence-'+(++filterSerial);
+   // Ramp the alpha of a fixed texture. This never snapshots, stretches or
+   // duplicates the text, and the page only uploads one texture per panel.
+   const filter=document.createElementNS('http://www.w3.org/2000/svg','filter');
+   filter.id=id;
+   filter.setAttribute('x','0');filter.setAttribute('y','0');
+   filter.setAttribute('width','100%');filter.setAttribute('height','100%');
+   filter.setAttribute('color-interpolation-filters','sRGB');
+   // Alpha times inverse alpha isolates just the translucent, settling edge.
+   filter.innerHTML='<feImage preserveAspectRatio="none" href="'+field.url+'"/>'+
+     '<feComponentTransfer result="coverage"><feFuncA type="linear" slope="4.6" intercept="-4.6"/></feComponentTransfer>'+
+     '<feComposite in="SourceGraphic" in2="coverage" operator="in" result="surface"/>'+
+     '<feComposite in="surface" in2="coverage" operator="out" result="rim"/>'+
+     '<feFlood flood-color="#ecd3ab" flood-opacity=".85"/>'+
+     '<feComposite in2="rim" operator="in"/>'+
+     '<feComposite in2="surface" operator="over"/>';
+   defs.append(filter);
+   panel.style.filter='url(#'+id+')';
+   return filter.querySelector('feFuncA');
+ }
+ function gather(panel,field,box,duration,delay,subtle){
+   const r=panel.getBoundingClientRect(),grains=[];
+   const x0=r.left-box.left,y0=r.top-box.top,rand=Math.random;
+   const count=Math.min(2150,Math.round(r.width*r.height/(subtle?580:92)));
+   const scale=Math.min(1.4,Math.max(.52,Math.min(r.width,r.height)/355));
+   const phase=rand()*6.28;
+   for(let j=0;j<count;j++){
+     const u=rand(),v=rand(),t=field.at(u,v);
+     const flow=phase+u*3.2+v*4.6+Math.sin(6*u-3*v)+(rand()-.5)*1.9;
+     const reach=scale*(24+rand()**1.4*193)*(subtle ? .25 : 1);
+     const radius=.47+rand()**4*1.5,depth=rand()**6;
+     grains.push({
+       x:x0+r.width*u,y:y0+r.height*v,dx:reach*Math.cos(flow),dy:reach*Math.sin(flow),
+       arc:(.26+rand()*.47)*Math.sin(phase+v*6.4),r:radius,depth,
+       alpha:(.52+.47*rand())*(subtle ? .35 : 1),tone:Math.floor(rand()*4),
+       born:t*.27+rand()*.12-.115,land:t+.03+rand()*.07
+     });
+   }
+   return {panel,grains,delay,duration};
+ }
+ const glints=['#e2c091','#c4a778','#fbefd9','#e8e7e1'].map(color=>{
+   const c=document.createElement('canvas');c.width=c.height=24;
+   const g=c.getContext('2d'),shade=g.createRadialGradient(12,12,0,12,12,12);
+   for(const [stop,a] of [[0,'ff'],[.22,'ee'],[.44,'92'],[.73,'28'],[1,'00']])shade.addColorStop(stop,color+a);
+   g.fillStyle=shade;g.fillRect(0,0,24,24);return c;
+ });
+ function drift(ctx,grains,time){
+   for(const g of grains){
+     const t=(time-g.born)/(g.land-g.born);
+     if(t<=0||t>=1)continue;
+     const remain=(1-t)*(1-t)*(1+t),curl=4*t*(1-t)*g.arc*remain;
+     const x=g.x+g.dx*remain-g.dy*curl,y=g.y+g.dy*remain+g.dx*curl;
+     const blur=1+g.depth*3.8*remain,size=g.r*blur*1.78;
+     ctx.globalAlpha=g.alpha*ease(t*3.7)*ease((1-t)*4.2)/blur;
+     ctx.drawImage(glints[g.tone],x-size,y-size,size*2,size*2);
+   }
+ }
+ function settle(node){
+   const state=forming.get(node);
+   if(!state)return;
+   forming.delete(node);
+   cancelAnimationFrame(state.frame);
+   state.canvas.remove();state.defs.remove();
+   for(const panel of node.querySelectorAll('.plate')){
+     panel.style.removeProperty('filter');panel.style.removeProperty('--presence');
+   }
+   node.style.removeProperty('--fork');node.style.removeProperty('--link');
+   delete node.dataset.reveal;
+ }
+ function reveal(node,phase){
+   settle(node);
+   if(quiet.matches||document.hidden||catalog.open||document.body.hasAttribute('data-focus'))return;
+   const subtle=phase==='change',canvas=document.createElement('canvas');
+   const ctx=canvas.getContext('2d');
+   if(!ctx)return;
+   const defs=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   defs.setAttribute('aria-hidden','true');defs.setAttribute('width','0');defs.setAttribute('height','0');
+   defs.style.position='absolute';
+   canvas.className='motes';canvas.setAttribute('aria-hidden','true');
+   const state={canvas,defs,frame:0};
+   forming.set(node,state);
+   node.dataset.reveal=phase;
+   let started,parts,previous;
+   function paint(now){
+     if(!node.isConnected||node.hidden||quiet.matches||document.hidden||catalog.open){settle(node);return}
+     if(!parts){
+       const box=node.getBoundingClientRect();
+       if(!box.width||!box.height){settle(node);return}
+       const dpr=Math.min(devicePixelRatio||1,1.6,Math.sqrt(2500000/(box.width*box.height)));
+       canvas.width=Math.round(box.width*dpr);canvas.height=Math.round(box.height*dpr);
+       ctx.scale(dpr,dpr);node.append(defs,canvas);
+       const step=subtle?115:desktop.matches?525:255;
+       const duration=subtle?620:desktop.matches?2220:1800;
+       parts=Array.from(node.querySelectorAll('.plate'),(panel,i)=>{
+         const field=arrivalMap(i);
+         const part=gather(panel,field,box,duration,[0,step,step,2*step][i],subtle);
+         if(!subtle)part.transfer=dissolve(defs,panel,field);
+         return part;
+       });
+       started=now;
+     }
+     const elapsed=now-started;
+     if(elapsed>=parts[3].delay+parts[3].duration){settle(node);return}
+     if(previous===undefined||now-previous>=14){
+       previous=now;
+       ctx.clearRect(0,0,canvas.width,canvas.height);
+       for(const {panel,transfer,delay,duration,grains} of parts){
+         const t=(elapsed-delay)/duration;
+         if(t<0)continue;
+         if(transfer){
+           panel.style.setProperty('--presence',ease(t/.48));
+           transfer.setAttribute('intercept',String((t-1)*4.6+.5));
+         }
+         if(t<=1)drift(ctx,grains,t);
+       }
+       if(!subtle){
+         node.style.setProperty('--fork',ease((elapsed-1190)/560));
+         node.style.setProperty('--link',ease((elapsed-1740)/560));
+       }
+     }
+     state.frame=requestAnimationFrame(paint);
+   }
+   state.frame=requestAnimationFrame(paint);
+ }
+ function settleAll(){for(const node of forming.keys())settle(node)}
+ quiet.addEventListener('change',settleAll);
+ document.addEventListener('visibilitychange',settleAll);
+ addEventListener('resize',settleAll);
  const coreFor={310:'mini','910A':'max','910B':'a2','910C':'a2','950PR':'a5','950DT':'a5'};
  let solo=null;
  function saveAll(){
@@ -1177,13 +1344,8 @@
    const node=machines.length?template.cloneNode(true):main.querySelector('.machine');
    if(machines.length)main.append(node);
    const panels=[...node.querySelectorAll('.plate')];
-   // Keep controls in place and immediately readable if someone interacts mid-scan.
-   const settle=()=>{delete node.dataset.reveal};
-   node.addEventListener('pointerdown',settle,{capture:true});
-   node.addEventListener('focusin',settle);
-   node.addEventListener('animationend',event=>{
-     if(event.target===panels[3]&&event.animationName==='trace-front')settle();
-   });
+   node.addEventListener('pointerdown',()=>settle(node),{capture:true});
+   node.addEventListener('focusin',()=>settle(node));
    const views=panels.map(panel=>{
      panel.append(document.getElementById('diagram').content.cloneNode(true));
      panel.querySelector('.atl-head').append(document.getElementById('zoom').content.cloneNode(true));
@@ -1260,6 +1422,7 @@
    enlarge(null);
  }
  function isolate(machine){
+   settleAll();
    solo=machine;
    refreshLayout();
    if(machine)reveal(machine.node,'enter');
@@ -1267,6 +1430,7 @@
  }
  function removeMachine(machine){
    if(machines.length===1||!machine)return;
+   settleAll();
    closePicker();
    machine.views.forEach(v=>v.disconnect());
    machine.node.remove();
@@ -1275,6 +1439,7 @@
    refreshLayout();saveAll();
  }
  function enlarge(section){
+   if(section)settleAll();
    closePicker();
    if(section)document.body.dataset.focus=section.id;
    else delete document.body.dataset.focus;
@@ -1293,7 +1458,7 @@
    window.scrollTo(0,0);
  }
  addButton.addEventListener('click',()=>{
-   addMachine();refreshLayout();saveAll();
+   settleAll();addMachine();refreshLayout();saveAll();
    if(!desktop.matches)machines.at(-1).node.scrollIntoView({block:'start'});
  });
  removeButton.addEventListener('click',()=>removeMachine(machines.at(-1)));
