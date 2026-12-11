@@ -1,4 +1,4 @@
-/* Four independent diagrams, one shared catalog. No framework or network required. */
+/* Each machine owns its four diagrams and shares the product catalog. No framework or network required. */
 (() => {
  'use strict';
  // System, year, use, host CPU, CPU count, NPU family, NPU count, DRAM, compute racks.
@@ -22,7 +22,7 @@
  '310':{dies:1,mem:'LPDDR4X',gen:1,sku:[['310 · 初代',2]]},
  '910A':{dies:1,mem:'HBM2',gen:1,sku:[['910A · 32 核版',32],['910A · 30 核版',30]]},
  '910B':{dies:1,mem:'HBM',gen:2,sku:[['910B4',20],['910B3',20],['910B2',24],['910B1',24]]},
- '910C':{dies:2,mem:'HBM',gen:2,sku:[['910C · 9362（赛用）',40],['910C · 9372',40],['910C · 9381',48],['910C · 9382',48],['910C · 9391',48],['910C · 9392',48]]},
+ '910C':{dies:2,mem:'HBM',gen:2,sku:[['910C · 9362',40],['910C · 9372',40],['910C · 9381',48],['910C · 9382',48],['910C · 9391',48],['910C · 9392',48]]},
  '950PR':{dies:2,mem:'HBM · HiBL 1.0',gen:3,banks:8,sku:[['950PR · 32 Cube',32],['950PR · 28 Cube',28]]},
  '950DT':{dies:2,mem:'HBM · HiZQ 2.0',gen:3,banks:4,sku:[['950DT · 36 Cube',36],['950DT · 32 Cube',32],['950DT · 28 Cube',28]]}
  };
@@ -54,7 +54,7 @@
 
  function mount(root) {
  const get = selector => root.querySelector(selector);
- const layer = {system:0, cpu:3, npu:1, core:2}[root.id];
+ const layer = ['system','npu','core','cpu'].findIndex(key=>root.classList.contains(key));
  const svg = get('.atl-fig'), reference = get('[data-reference]'), figure=get('.figure');
  const sys = get('[data-product]'), spec = get('[data-variant]');
  const coreMenu = get('[data-core]'), topicMenu = get('[data-topic]');
@@ -270,19 +270,19 @@
      txt(x+mw/2+21,y+(size?16:26),txtLabel,'b');
      if(size)txt(x+mw/2+21,y+36,size,'sub');
    }
-   const isC=family==='910C',race=isC&&version===0;
+   const isC=family==='910C',is9362=isC&&version===0;
    let h=0;
    if(isC&&compact){
      const span=(width-44)/2;
      for(let i=0;i<2;i++){
        const x=i?width-2-span:2,cx=x+span/2;
        rect(x,3,span,70,mix(dev,7),7,mix(dev,32));
-       hbm(cx,race?17:23,dev,.82);
-       txt(cx,race?39:54,'本地 HBM','b');
-       if(race)txt(cx,58,'64 GiB','sub');
+       hbm(cx,is9362?17:23,dev,.82);
+       txt(cx,is9362?39:54,'本地 HBM','b');
+       if(is9362)txt(cx,58,'64 GiB','sub');
        link(cx,80,cx,105,true);
        frame(x,112,span,195,dev,'AI Die '+i);
-       tag(x+7,151,span-14,44,dev,'L2 Cache',race?'168 MiB':'');
+       tag(x+7,151,span-14,44,dev,'L2 Cache',is9362?'168 MiB':'');
        tag(x+7,201,span-14,43,vec,'AIV × '+vc/2);
        tag(x+7,254,span-14,42,cube,'AIC × '+cc/2);
      }
@@ -291,10 +291,10 @@
      const span=(width-68)/2;
      for(let i=0;i<2;i++){
        const x=i?width-2-span:2;
-       memory(x,3,span,'AI Die '+i+' 本地 HBM',race?'64 GiB':'');
+       memory(x,3,span,'AI Die '+i+' 本地 HBM',is9362?'64 GiB':'');
        link(x+span/2,60,x+span/2,83,true);
        frame(x,89,span,230,dev,'AI Die '+i,'单个 AI Die 核数');
-       calcArea(x+10,134,span-20,f,cc/2,vc/2,race?'168 MiB':'');
+       calcArea(x+10,134,span-20,f,cc/2,vc/2,is9362?'168 MiB':'');
      }
      link(span+10,200,width-span-10,200,true);txt(mid,183,'SIO','b');h=322;
    }else if(newer){
@@ -832,6 +832,112 @@
    if(!older)foot=modern?(slim?'组内直连 L0C → UB、L1 ↔ UB':'组内直连 L0C → UB、L1 ↔ UB。SSBuffer 用于核间通信。'):(slim?'2 AIV + 1 AIC · 经 GM 交换数据':'每组 2 AIV + 1 AIC，各展开 1 核。两种核通过 GM 交换数据。');
    if(older&&slim)foot=core==='mini'?'初代 310 · L1 和 L0 容量未核实':'L0C → Vector → UB → GM';
  }
+ // Comparison rows are shorter. Lay out the same hardware across the available
+ // width so the important labels stay readable without stretching the drawings.
+ function compactDiagram(H){
+   const left=2,right=width-2,ty=2,bottom=H-2,mid=width/2;
+   const tall=H>=89,normal=H>=61,skinny=width<329;
+   const lo=height=>height<28?'s':'b';
+   const word=(x,y,w,h,name,color,em=false)=>{
+     rect(x,y,w,h,mix(color,em?16:8),4,mix(color,em?48:29));
+     txt(x+w/2,y+h/2,name,lo(h));
+   };
+   const bridge=(x,w,y,label)=>{
+     link(x+3,y,x+w-3,y,true);
+     txt(x+w/2,y-11,label,'sub');
+   };
+   if(layer===0){
+     const [,,,cpu,ncpu,key,n,,racks]=products[product],f=families[key];
+     const sep=skinny?36:46,w=(width-sep-4)/2,h=H-4;
+     const hostNote=cpu==='鲲鹏 920'?'CPU 间 HCCS':cpu==='Intel Xeon'?'双路主机':'主机 CPU';
+     for(const isHost of [true,false]){
+       const co=isHost?host:dev,x=isHost?left:left+w+sep,cx=x+w/2;
+       const label=isHost?cpu+' × '+fm(ncpu):'昇腾 '+key+' × '+fm(n);
+       const count=isHost?ncpu:n;
+       rect(x,ty,w,h,mix(co,7),6,mix(co,36));
+       const unit=isHost?'Host':'Device';
+       const desc=isHost?hostNote:fm(n*f.dies)+' 个 AI Die';
+       if(tall)txt(cx,ty+12,unit,'sub');
+       txt(cx,ty+(tall?30:normal?12:h*.28),label,skinny&&racks?'s':'b');
+       if(normal){
+         const y0=ty+(tall?44:21),y1=bottom-21;
+         const columns=Math.min(8,count),gap=4;
+         const cw=Math.min(29,(w-14-(columns-1)*gap)/columns),ch=Math.min(32,y1-y0);
+         for(let i=0;i<columns;i++){
+           const xx=cx-(columns*(cw+gap)-gap)/2+i*(cw+gap);
+           const yy=(y0+y1-ch)/2;
+           rect(xx,yy,cw,ch,mix(co,22),3,mix(co,56));
+           if(cw>14&&ch>=18&&count<=8)txt(xx+cw/2,yy+ch/2,i,'s');
+         }
+       }
+       txt(cx,bottom-(normal?11:h*.26),desc,'sub');
+     }
+     bridge(left+w,sep,H/2+6,f.gen===3?'灵衢':key==='910C'?'主机':'PCIe');
+   }else if(layer===3){
+     const [,,,cpu,,,,ram]=products[product];
+     const gap=43,w=(width-gap-4)/2,dy=normal?3:2;
+     const name=cpu==='鲲鹏 920'?'HCCS':'互联';
+     for(let k=0;k<2;k++){
+       const x=left+k*(w+gap),cx=x+w/2;
+       const a=normal?ty+Math.min(23,H*.245):ty;
+       if(normal)txt(cx,(a+ty)/2,'CPU '+k+' · '+cpu,'b');
+       const mh=tall?Math.min(32,H*.225):0;
+       const y=a+(tall?mh+dy:0),ch=(bottom-y-dy)*.5;
+       if(tall)word(x,a,w,mh,'寄存器 · L1 / L2',host);
+       word(x,y,w,ch,tall?'L3 缓存 · 多核共享':'L1 / L2 / L3 缓存',host);
+       word(x,y+ch+dy,w,ch,skinny?'控制器 → '+ram:'内存控制器 → '+ram,host,true);
+     }
+     bridge(left+w,gap,H/2+6,name);
+   }else if(layer===1){
+     const f=families[family],total=f.sku[version][1],split=family==='910C',singleDie=split&&version===0;
+     const num=split?2:1,gap=split?36:0,w=(width-4-gap)/num;
+     for(let i=0;i<num;i++){
+       const x=left+i*(w+gap),cx=x+w/2,cc=total/num;
+       const mem=singleDie?'HBM 64 GiB':f.mem;
+       const name=split?'AI Die '+i:'AI Die × '+f.dies;
+       const withIO=family==='910A'||f.gen===3;
+       const desc=withIO?' · IO Die × '+f.dies:'';
+       const top=ty+Math.min(H*.40,24);
+       const sub=tall||normal&&withIO;
+       const cache=singleDie?'L2 Cache · 168 MiB':'L2 Cache';
+       const yy=sub?top+Math.min(29,H*.27):top;
+       txt(cx,(ty+top)/2,name+' · '+mem+(sub?'':desc),skinny||w<168?'s':'b');
+       if(sub)word(x,top,w,yy-top-3,cache+desc,dev);
+       if(f.gen===1){
+         word(x,yy,w,bottom-yy,'耦合式 AI Core × '+total,dev,true);
+       }else{
+         const bw=(w-4)/2,h=bottom-yy;
+         for(let j=0;j<2;j++){
+           const v=j===0,co=v?vec:cube,count=cc*(v?2:1),bx=x+j*(bw+4);
+           const lab=(v?'AIV':'AIC')+' × '+count;
+           rect(bx,yy,bw,h,mix(co,8),4,mix(co,33));
+           const marks=h>=41&&bw>=64;
+           txt(bx+bw/2,yy+(marks?11:h/2),lab,bw<76?'s':'b');
+           if(marks)coremarks(bx+4,yy+21,bw-8,h-25,count,co);
+         }
+       }
+     }
+     if(split)bridge(left+w,gap,H/2+6,'SIO');
+   }else{
+     const old=core==='max'||core==='mini',newest=core==='a5';
+     const [ub,l1,ab,c]=capacities[core];
+     const infoH=normal?Math.min(23,H*.27):0;
+     if(normal)txt(mid,ty+infoH*.46,old?'1 个 AI Core · 共享 Scalar':(newest?'SIMD / SIMT':'SIMD')+' · 2 AIV + 1 AIC · 独立 Scalar','sub');
+     const h=(H-4-infoH-4)/2;
+     const lineOf=(start,items)=>{
+       const gap=skinny?10:14,w=(width-4-gap*(items.length-1))/items.length;
+       items.forEach(([label,co,caption],i)=>{
+         const x=left+i*(w+gap);
+         if(tall&&h>=32&&caption)box(x,start,w,h,co,label,caption);
+         else word(x,start,w,h,label,co);
+         if(i+1<items.length)link(x+w+2,start+h/2,x+w+gap-2,start+h/2);
+       });
+     };
+     const y=ty+infoH;
+     lineOf(y,[['GM',dev],['UB',vec,ub],['Vector',vec],['UB',vec,ub],['GM',dev]]);
+     lineOf(y+h+4,[['L1',cube,l1],['L0A/B',cube,ab],['Cube',cube],['L0C',cube,c],[old?'Vector':'Fixpipe',old?vec:cube]]);
+   }
+ }
  let lastWidth=0,lastHeight=0;
  function render(){
    if(!root.clientWidth)return;
@@ -844,13 +950,15 @@
    if(grid&&!tableView&&lastWidth&&lastHeight){
      body='';
      // Keep the whole schematic visible in short windows without merging labels.
-     const fit=Math.max(1,284/lastWidth,[154,174,210,150][layer]/lastHeight);
+     const compact=lastHeight<[144,159,194,138][layer]&&document.body.hasAttribute('data-many')&&!document.body.hasAttribute('data-focus');
+     const fit=compact?Math.max(1,280/lastWidth,42/lastHeight):Math.max(1,284/lastWidth,[154,174,210,150][layer]/lastHeight);
      width=Math.round(lastWidth*fit);
      h=Math.round(lastHeight*fit);
      const type=Math.min(width<400?12:width<530?13:16,Math.max(12.5,Math.round(h/(layer===2||layer===1?22:15))));
      svg.style.setProperty('--diagram-type',type+'px');
      svg.style.setProperty('--diagram-small',Math.max(11,type-1.5)+'px');
-     [gridSystem,gridNpu,gridCore,gridHost][layer](h);
+     if(compact)compactDiagram(h);
+     else [gridSystem,gridNpu,gridCore,gridHost][layer](h);
    }
    svg.setAttribute('viewBox','0 0 '+width+' '+h);svg.setAttribute('height',String(h));svg.setAttribute('aria-label',desc);svg.innerHTML=body;
    get('[data-meta]').textContent=info;get('[data-foot]').textContent=foot;
@@ -868,58 +976,330 @@
    }
    render();
  }
- for (const field of root.querySelectorAll('select')) {
-   const key='ascend-hardware.'+field.id;
-   try {
-     const saved=localStorage.getItem(key);
-     if (saved && [...field.options].some(option=>option.value===saved)) field.value=saved;
-   } catch { /* Browsing with storage disabled still supports all four selectors. */ }
-   field.addEventListener('change',()=>{
-     refresh();
-     try {localStorage.setItem(key,field.value)} catch { /* Storage is optional. */ }
-   });
- }
- refresh();
  const ro=new ResizeObserver(()=>{
    if(!root.clientWidth)return;
    const grid=getComputedStyle(root).getPropertyValue('--grid-view').trim()==='1';
    if(figure.clientWidth!==lastWidth||grid&&topic==='diagram'&&lastHeight!==figure.clientHeight)render();
  });
  ro.observe(figure);
- return render;
+ return {refresh,disconnect:()=>ro.disconnect()};
  }
 
- const sections=[...document.querySelectorAll('main section')];
- const repaint=[];
- function enlarge(section) {
+ // The buttons and shared listbox use the same option data as the diagrams.
+ const picker=document.getElementById('picker'), list=document.getElementById('choice-list');
+ const pickerHeading=picker.querySelector('.picker-heading');
+ let popup=null,highlight=0,search='',lastSearch=0;
+
+ function describeField(field){
+   const selected=field.selectedOptions[0];
+   return field.closest('.cpu') ? selected.parentElement.label : selected.textContent;
+ }
+ function closePicker(restore=false){
+   if(!popup)return;
+   const {button}=popup;
+   popup=null;picker.hidden=true;
+   button.setAttribute('aria-expanded','false');
+   button.removeAttribute('aria-activedescendant');
+   if(restore&&button.isConnected)button.focus({preventScroll:true});
+ }
+ function placePicker(){
+   if(!popup)return;
+   const rect=popup.button.getBoundingClientRect();
+   const pad=9,width=Math.min(324,innerWidth-2*pad);
+   const below=innerHeight-rect.bottom-pad,above=rect.top-pad;
+   const up=below<Math.min(375,above);
+   const room=Math.max(130,Math.min(480,(up?above:below)-6,innerHeight-18));
+   picker.style.width=width+'px';
+   picker.style.maxHeight=room+'px';
+   picker.style.left=Math.min(innerWidth-width-pad,Math.max(pad,rect.left))+'px';
+   picker.style.top=Math.max(pad,up ? rect.top-picker.offsetHeight-6 : rect.bottom+6)+'px';
+ }
+ function markItem(index,scroll=true){
+   const options=popup.items;
+   options[highlight]?.classList.remove('highlight');
+   highlight=Math.min(options.length-1,Math.max(0,index));
+   const item=options[highlight];
+   item.classList.add('highlight');
+   popup.button.setAttribute('aria-activedescendant',item.id);
+   if(scroll){
+     const y=item.offsetTop-list.offsetTop;
+     if(y<list.scrollTop)list.scrollTop=y;
+     if(y+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=y+item.offsetHeight-list.clientHeight;
+   }
+ }
+ function pick(item){
+   const {field}=popup;
+   closePicker(true);
+   field.value=item.dataset.value;
+   // Selecting the same system again also resets any custom combinations.
+   field.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ function showOptions(field,button){
+   if(popup?.button===button){closePicker();return}
+   closePicker();
+   const options=[...field.options],matches=options.filter(o=>o.classList.contains('compatible'));
+   const other=options.filter(o=>!o.classList.contains('compatible'));
+   if(matches.length)other.sort((a,b)=>Number(b.selected)-Number(a.selected));
+   const label=field.getAttribute('aria-label');
+   const machineName=field.closest('.machine').querySelector('.system select').selectedOptions[0].text;
+   const title=matches.length ? machineName+' · 适配 '+matches.length+' 项' : label;
+   pickerHeading.textContent=title;
+   list.setAttribute('aria-label',label);
+   list.replaceChildren();
+   const items=[];
+   function append(option){
+     const item=document.createElement('div');
+     const selected=option.selected,compatible=option.classList.contains('compatible');
+     item.setAttribute('role','option');
+     item.setAttribute('aria-selected',String(selected));
+     item.classList.toggle('compatible',compatible);
+     item.dataset.value=option.value;
+     item.id='choice-'+items.length;
+     const name=document.createElement('span');name.textContent=option.text;
+     if(field.closest('.cpu')){
+       const detail=document.createElement('small');
+       detail.textContent=option.parentElement.label;
+       name.append(detail);
+     }
+     item.append(name);
+     const status=document.createElement('span');
+     status.className='state';
+     status.textContent=selected?(matches.length&&!compatible?'混搭 ✓':'已选 ✓'):compatible?'适配':'';
+     item.append(status);
+     items.push(item);list.append(item);
+   }
+   matches.forEach(append);
+   if(matches.length&&other.length){
+     const separator=document.createElement('div');
+     separator.className='other-options';
+     separator.textContent='其他型号 · 可自由搭配';
+     list.append(separator);
+   }
+   other.forEach(append);
+   popup={field,button,items};
+   button.setAttribute('aria-expanded','true');
+   picker.hidden=false;placePicker();
+   list.scrollTop=0;highlight=0;search='';
+   markItem(items.findIndex(item=>item.dataset.value===field.value));
+ }
+ function initChoice(field){
+   const button=document.createElement('button');
+   button.type='button';button.className='choice';
+   button.setAttribute('role','combobox');
+   button.setAttribute('aria-haspopup','listbox');
+   button.setAttribute('aria-controls','choice-list');
+   button.setAttribute('aria-expanded','false');
+   const content=document.createElement('span');
+   button.append(content);
+   field.hidden=true;field.after(button);
+   button.addEventListener('click',()=>showOptions(field,button));
+   button.addEventListener('keydown',event=>{
+     const k=event.key;
+     if(event.ctrlKey||event.metaKey)return;
+     if(k==='Tab'){closePicker();return}
+     if(k==='Escape'&&popup){event.stopPropagation();event.preventDefault();closePicker(true);return}
+     if(!['Enter',' ','ArrowDown','ArrowUp','Home','End','PageDown','PageUp'].includes(k)&&k.length!==1)return;
+     event.preventDefault();
+     if(popup?.button!==button){
+       showOptions(field,button);
+       if(['Enter',' ','ArrowDown','ArrowUp'].includes(k))return;
+     }
+     if(k==='Enter'||k===' '){pick(popup.items[highlight]);return}
+     const to={ArrowDown:highlight+1,ArrowUp:highlight-1,Home:0,End:popup.items.length-1,PageDown:highlight+6,PageUp:highlight-6};
+     if(k in to){markItem(to[k]);return}
+     if(performance.now()-lastSearch>700)search='';
+     search+=k.toLowerCase();lastSearch=performance.now();
+     const index=popup.items.findIndex(el=>el.firstChild.textContent.toLowerCase().includes(search));
+     if(index>=0)markItem(index);
+   });
+   return ()=>{
+     const option=field.selectedOptions[0],text=describeField(field);
+     const custom=field.querySelector('option.compatible')&&!option.classList.contains('compatible');
+     button.classList.toggle('custom',!!custom);
+     button.title=field.getAttribute('aria-label')+' · '+option.text+(custom?'（自由搭配）':'');
+     button.setAttribute('aria-label',button.title);
+     content.textContent=text;
+   };
+ }
+ list.addEventListener('pointermove',e=>{
+   const item=e.target.closest('[role=option]');
+   if(item&&popup&&e.pointerType!=='touch')markItem(popup.items.indexOf(item),false);
+ });
+ list.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});
+ list.addEventListener('click',e=>{
+   const item=e.target.closest('[role=option]');
+   if(popup&&item)pick(item);
+ });
+ document.addEventListener('pointerdown',e=>{
+   if(popup&&!picker.contains(e.target)&&!popup.button.contains(e.target))closePicker();
+ });
+ document.addEventListener('focusin',e=>{
+   if(popup&&!picker.contains(e.target)&&e.target!==popup.button)closePicker();
+ });
+ addEventListener('resize',()=>closePicker());
+ addEventListener('scroll',e=>{
+   if(!popup||picker.contains(e.target))return;
+   const r=popup.button.getBoundingClientRect();
+   if(r.bottom<=0||r.top>=innerHeight)closePicker();
+   else placePicker();
+ },{capture:true,passive:true});
+
+ const main=document.querySelector('main');
+ const template=main.querySelector('.machine').cloneNode(true);
+ const machines=[],maxMachines=3;
+ const storageKey='ascend-hardware.machines.v1';
+ const addButton=document.getElementById('compare-add');
+ const removeButton=document.getElementById('compare-remove');
+ const goBack=document.getElementById('back-to-compare');
+ const desktop=matchMedia('(min-width:640px) and (min-height:540px)');
+ const coreFor={310:'mini','910A':'max','910B':'a2','910C':'a2','950PR':'a5','950DT':'a5'};
+ let solo=null;
+ function saveAll(){
+   try{
+     localStorage.setItem(storageKey,JSON.stringify(machines.map(m=>m.fields.map(f=>f.value))));
+   }catch{ /* Works without storage, too. */ }
+ }
+ function setIfKnown(field,value){
+   if([...field.options].some(o=>o.value===value))field.value=value;
+ }
+ function addMachine(saved){
+   if(machines.length===maxMachines)return;
+   closePicker();
+   const node=machines.length?template.cloneNode(true):main.querySelector('.machine');
+   if(machines.length)main.append(node);
+   const panels=[...node.querySelectorAll('.plate')];
+   const views=panels.map(panel=>{
+     panel.append(document.getElementById('diagram').content.cloneNode(true));
+     panel.querySelector('.atl-head').append(document.getElementById('zoom').content.cloneNode(true));
+     panel.querySelector('.zoom').addEventListener('click',()=>enlarge(panel.classList.contains('expanded')?null:panel));
+     return mount(panel);
+   });
+   const fields=[...node.querySelectorAll('select')];
+   const [system,cpu,npu,core]=fields;
+   const choices=fields.map(initChoice);
+   const machine={node,panels,views,fields};
+   const preferred=[6,4,9,1].find(id=>!machines.some(m=>Number(m.fields[0].value)===id));
+   system.value=String(preferred);
+   if(saved)setIfKnown(system,saved[0]);
+   function sync(link){
+     const family=products[Number(system.value)][5];
+     const compatible=[
+       [cpu,opt=>opt.value===system.value],
+       [npu,opt=>opt.value.startsWith(family+'-')],
+       [core,opt=>opt.value===coreFor[family]]
+     ];
+     for(const [field,test] of compatible){
+       for(const o of field.options)o.classList.toggle('compatible',test(o));
+       if(link)field.value=[...field.options].find(test).value;
+     }
+   }
+   sync(true);
+   if(saved)fields.slice(1).forEach((field,i)=>setIfKnown(field,saved[i+1]));
+   function update(changed){
+     if(changed&&changed!==system){
+       choices[fields.indexOf(changed)]();
+       views[panels.indexOf(changed.closest('.plate'))].refresh();
+     }else{
+       choices.forEach(draw=>draw());
+       node.setAttribute('aria-label',system.selectedOptions[0].text);
+       views.forEach(v=>v.refresh());
+     }
+   }
+   for(const field of fields){
+     field.addEventListener('change',()=>{
+       if(field===system)sync(true);
+       update(field);saveAll();
+     });
+   }
+   node.querySelector('.discard').addEventListener('click',()=>removeMachine(machine));
+   node.querySelector('.isolate').addEventListener('click',()=>isolate(machine));
+   machines.push(machine);
+   update();
+ }
+ function refreshLayout(){
+   const count=machines.length;
+   document.body.dataset.count=String(count);
+   document.body.toggleAttribute('data-solo',!!solo);
+   document.body.toggleAttribute('data-many',!solo&&count>1);
+   main.style.setProperty('--rows',solo?1:count);
+   document.getElementById('compare-count').textContent=count+' / '+maxMachines;
+   addButton.disabled=count===maxMachines;
+   removeButton.disabled=count<=1;
+   goBack.hidden=!solo;
+   machines.forEach(({node,panels,fields},i)=>{
+     const suffix=i?'-'+(i+1):'';
+     node.hidden=!!solo&&solo.node!==node;
+     node.querySelector('.row-index').textContent='0'+(i+1);
+     node.querySelector('.discard').setAttribute('aria-label','移除第 '+(i+1)+' 台整机');
+     for(const panel of panels){
+       const id=panel.id.split('-')[0]+suffix;
+       panel.id=id;
+       panel.querySelector('h2').id=id+'-title';
+       panel.setAttribute('aria-labelledby',id+'-title');
+     }
+     fields.forEach(field=>field.id=field.id.replace(/-\d+$/,'')+suffix);
+   });
+   enlarge(null);
+ }
+ function isolate(machine){
+   solo=machine;
+   refreshLayout();
+   if(machine)goBack.focus({preventScroll:true});
+ }
+ function removeMachine(machine){
+   if(machines.length===1||!machine)return;
+   closePicker();
+   machine.views.forEach(v=>v.disconnect());
+   machine.node.remove();
+   machines.splice(machines.indexOf(machine),1);
+   if(solo===machine)solo=null;
+   refreshLayout();saveAll();
+ }
+ function enlarge(section){
+   closePicker();
    if(section)document.body.dataset.focus=section.id;
    else delete document.body.dataset.focus;
-   sections.forEach((panel,i)=>{
-     const active=section===panel,toggle=panel.querySelector('.zoom');
-     panel.classList.toggle('expanded',active);
-     const name=panel.querySelector('h2').textContent;
-     toggle.title=active?'返回总览 (Esc)':'放大'+name;
-     toggle.setAttribute('aria-label',toggle.title);
-     toggle.setAttribute('aria-expanded',String(active));
-     toggle.querySelector('span').textContent=active?'返回总览':'放大';
-   });
-   repaint.forEach(draw=>draw());
+   for(const {panels,node,views} of machines){
+     node.classList.toggle('has-expanded',!!section&&node.contains(section));
+     panels.forEach((panel,i)=>{
+       const active=section===panel,toggle=panel.querySelector('.zoom');
+       panel.classList.toggle('expanded',active);
+       toggle.title=active?'返回总览 (Esc)':'放大'+panel.querySelector('h2').textContent;
+       toggle.setAttribute('aria-label',toggle.title);
+       toggle.setAttribute('aria-expanded',String(active));
+       toggle.querySelector('span').textContent=active?'返回总览':'放大';
+       if(!section||active)views[i].refresh();
+     });
+   }
    window.scrollTo(0,0);
  }
- for(const section of sections){
-   section.append(document.getElementById('diagram').content.cloneNode(true));
-   section.querySelector('.atl-head').append(document.getElementById('zoom').content.cloneNode(true));
-   const toggle=section.querySelector('.zoom');
-   toggle.addEventListener('click',()=>enlarge(section.classList.contains('expanded')?null:section));
-   repaint.push(mount(section));
- }
- enlarge(null);
- const desktop=matchMedia('(min-width:640px) and (min-height:540px)');
+ addButton.addEventListener('click',()=>{
+   addMachine();refreshLayout();saveAll();
+   if(!desktop.matches)machines.at(-1).node.scrollIntoView({block:'start'});
+ });
+ removeButton.addEventListener('click',()=>removeMachine(machines.at(-1)));
+ goBack.addEventListener('click',()=>isolate(null));
+ let savedMachines;
+ try{
+   savedMachines=JSON.parse(localStorage.getItem(storageKey));
+   if(!Array.isArray(savedMachines)){
+     const legacy=localStorage.getItem('ascend-hardware.system-model');
+     if(legacy)savedMachines=[[legacy]];
+   }
+ }catch{ /* Use the default Atlas 800T A3 example. */ }
+ if(Array.isArray(savedMachines))savedMachines.filter(Array.isArray).slice(0,maxMachines).forEach(addMachine);
+ if(!machines.length)addMachine();
+ refreshLayout();
  desktop.addEventListener('change',()=>enlarge(null));
  document.addEventListener('keydown',event=>{
-   if(event.key==='Escape'&&!catalog.open&&document.body.dataset.focus){
+   if(event.key!=='Escape'||catalog.open)return;
+   if(popup){closePicker(true);return}
+   if(document.body.dataset.focus){
      const b=document.querySelector('.expanded .zoom');
      enlarge(null);b.focus({preventScroll:true});
+   }else if(solo){
+     const b=solo.node.querySelector('.isolate');
+     isolate(null);b.focus({preventScroll:true});
    }
  });
  const fullscreen=document.getElementById('full');
@@ -939,9 +1319,12 @@
  const anchors=[...document.querySelectorAll('nav a')];
  function markSection(){
    let active=0;
+   const current=solo||machines.filter(m=>m.node.getBoundingClientRect().top<=135).at(-1)||machines[0];
+   const sections=current.panels;
    sections.forEach((el,i)=>{if(el.getBoundingClientRect().top<=120)active=i});
    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)active=sections.length-1;
    anchors.forEach((a,i)=>{
+     a.href='#'+sections[i].id;
      if(i===active)a.setAttribute('aria-current','location');
      else a.removeAttribute('aria-current');
    });

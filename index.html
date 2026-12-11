@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="交互式昇腾硬件图鉴。从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，分层查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。">
   <title>昇腾硬件图鉴 · Ascend-Hardware</title>
-  <link rel="stylesheet" href="./atlas.css?v=4">
-  <script defer src="./atlas.js?v=4"></script>
-  <script defer src="./particles.js?v=4"></script>
+  <link rel="stylesheet" href="./atlas.css?v=5">
+  <script defer src="./atlas.js?v=5"></script>
+  <script defer src="./particles.js?v=5"></script>
 </head>
 <body>
   <canvas id="particles" aria-hidden="true"></canvas>
@@ -22,7 +22,18 @@
     <h1>昇腾硬件图鉴</h1>
     <span lang="en">Ascend-Hardware</span>
     <div class="toolbar">
-      <button type="button" id="catalog-open" aria-haspopup="dialog" aria-controls="catalog">
+      <button type="button" id="back-to-compare" hidden>返回对比</button>
+      <div class="compare-control" role="group" aria-label="增删对比机">
+        <span class="compare-label">对比机</span>
+        <button type="button" id="compare-remove" title="删除最后一台对比机" aria-label="删除最后一台对比机" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+        </button>
+        <output id="compare-count" aria-label="当前整机数">1 / 3</output>
+        <button type="button" id="compare-add" title="增加对比机" aria-label="增加对比机">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-6-6v12"/></svg>
+        </button>
+      </div>
+      <button type="button" id="catalog-open" aria-label="型号对照" aria-haspopup="dialog" aria-controls="catalog">
         <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 8h16M2 12.5h16M8 8v9"/></svg>
         <span>型号对照</span>
       </button>
@@ -44,53 +55,66 @@
   </nav>
   <noscript>请在浏览器中启用 JavaScript 以查看硬件结构图。</noscript>
   <main>
-    <section class="plate" id="system" aria-labelledby="system-title">
+   <div class="machine" role="group">
+    <div class="row-tools">
+      <span class="row-index"></span>
+      <button type="button" class="isolate">单独查看</button>
+      <button type="button" class="discard" title="移除此台" aria-label="移除此台">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <section class="plate system" id="system" aria-labelledby="system-title">
       <div class="atl-head">
         <h2 id="system-title">整机框架</h2>
-        <label><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></label>
+        <div class="field"><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></div>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
-    <section class="plate" id="cpu" aria-labelledby="cpu-title">
+    <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
       <div class="atl-head">
         <h2 id="cpu-title">CPU 与主存</h2>
-        <label><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></label>
+        <div class="field"><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></div>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
-    <section class="plate" id="npu" aria-labelledby="npu-title">
+    <section class="plate npu" id="npu" aria-labelledby="npu-title">
       <div class="atl-head">
         <h2 id="npu-title">NPU 模组</h2>
-        <label><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></label>
+        <div class="field"><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></div>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
-    <section class="plate" id="core" aria-labelledby="core-title">
+    <section class="plate core" id="core" aria-labelledby="core-title">
       <div class="atl-head">
         <h2 id="core-title">AI Die<span> · 计算核与数据通路</span></h2>
-        <label><span>计算核</span>
+        <div class="field"><span>计算核</span>
           <select id="core-model" aria-label="AI Die 的计算核架构" data-core>
             <option value="mini">初代 310 · Mini</option>
             <option value="max">初代 910 · Max</option>
             <option value="a2" selected>910B / 910C · 2201</option>
             <option value="a5">950PR / 950DT · 3510</option>
           </select>
-        </label>
-        <label><span>查阅</span>
+        </div>
+        <div class="field"><span>查阅</span>
           <select id="core-topic" aria-label="AI Die 查阅内容" data-topic>
             <option value="diagram">核内结构</option>
             <option value="paths">数据通路</option>
             <option value="storage">存储规格</option>
             <option value="units">计算与精度</option>
           </select>
-        </label>
+        </div>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
     <span aria-hidden="true" class="branch host-branch" title="展开主机侧，查看 CPU 与主存"></span>
     <span aria-hidden="true" class="branch device-branch" title="展开设备侧，查看 NPU 模组"></span>
     <span aria-hidden="true" class="branch die-branch" title="展开 AI Die，查看核内结构"></span>
+   </div>
   </main>
+  <div id="picker" hidden>
+    <div class="picker-heading"></div>
+    <div id="choice-list" role="listbox" tabindex="-1"></div>
+  </div>
   <dialog id="catalog" aria-labelledby="catalog-title">
     <div class="catalog-heading">
       <h2 id="catalog-title">华为 Atlas 整机与昇腾计算核心对照</h2>

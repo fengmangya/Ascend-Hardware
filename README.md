@@ -28,15 +28,19 @@ Years refer to the configurations shown. V2 and V3 are shorthand for the second 
 
 宽屏上用四张等大的图展示硬件结构。从左侧居中的整机框架开始，向右上看 CPU 与主存，向右下看 NPU 模组。沿着 NPU 向右看，就能看到 AI Die 内的计算核和数据通路。
 
-列间箭头表示展开查看。四个视图可以独立切换型号，方便跨代对照。点击任一视图右上角的放大按钮查看细节，按 Esc 返回总览。手机窄屏自动改为单列。
+- **选择整机**后，CPU 与主存、NPU 模组和 AI Die 会同步切换。若有多个适配项，默认选第一项。下拉菜单中浅橙色表示适配，深橙色和勾号表示当前选择。
+- **自由搭配**时可以单独更换右侧任一项。重新选择整机即可恢复默认组合。适配范围按图鉴中的机型与系列归类，实际可用配置请查设备规格。
+- **对比机**旁的 ＋ 和 − 可以增加或移除整机，最多同时显示 3 台。每台独立选型。点击「单独查看」展开整台机器，或用图卡右上角的箭头放大一张图，按 Esc 返回。手机窄屏采用单列布局。
 
-点击「型号对照」查看全部机型。鼠标经过图卡外的空白区域时，背景粒子会随之移动。点击「粒子」可关闭效果。
+点击「型号对照」查看全部机型。背景星尘会缓慢漂移，在空白处跟随指针聚拢。点击「粒子」可以关闭效果。系统开启减少动态效果时，粒子默认关闭。
 
 On wide screens, start with the system on the left. Follow the upper arrow to the CPUs and main memory, or the lower arrow to the NPU module. Continue right from the NPU to explore the compute units and data paths inside an AI Die.
 
-The arrows between columns point to detail views. Each view has its own selector for comparing generations. Expand any panel for the full diagram and press Esc to return to the overview. Phones use a single column.
+- **Select a system** to load the matching CPU, NPU, and AI Die views. The first matching option is selected by default. Light orange marks matches, and a deeper orange with a check mark identifies your selection.
+- **Mix and match** components individually, or select the system again to restore its defaults. Matches follow the model families in this guide. Check the hardware specifications for supported configurations.
+- **Compare up to three systems** with the ＋ and − controls. Each row has its own settings. Select 单独查看 to focus on a system or expand a panel to inspect its diagram. Press Esc to return. Phones use a single column.
 
-Select 型号对照 to compare all models. Use 粒子 to turn off the background effect.
+Select 型号对照 for the model table. Background particles drift and respond to the pointer outside the diagrams. Use 粒子 to turn them off. The guide respects your system’s reduced motion preference.
 
 | 视图 · View | 可以查看的内容 · What to explore |
 | --- | --- |
