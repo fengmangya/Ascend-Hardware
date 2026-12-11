@@ -13,31 +13,31 @@
   try { enabled = enabled && localStorage.getItem(key) !== 'off'; } catch { /* No persistent preferences. */ }
 
   const tau = 2*Math.PI, rand = (a,b) => a+Math.random()*(b-a);
-  const colors = ['#8ed4ff','#acbaff','#87e1e5','#d8cbff','#ffdba9'];
+  const white='#fff';
   const nodes=[], dust=[], edges=new Map();
   const well={x:0,y:0,tx:0,ty:0,active:false,strength:0};
   let w=0,h=0,range=0,radius=0,last=0,time=0,frame=0,timer=0;
   const allowed = () => enabled && !document.hidden && !catalog.open;
 
-  // Cache the soft halo. Only a few of the brightest stars get diffraction spikes.
-  const halos = colors.map(ink=>{
+  // A tight white core with a faint optical falloff. No tint or cross-shaped flares.
+  const starlight=(()=>{
     const tile=document.createElement('canvas');
     tile.width=tile.height=64;
     const brush=tile.getContext('2d'), glow=brush.createRadialGradient(32,32,0,32,32,32);
-    for(const [r,a] of [[0,'fb'],[.1,'a2'],[.25,'4f'],[.55,'16'],[1,'00']])glow.addColorStop(r,ink+a);
+    for(const [r,a] of [[0,'ef'],[.12,'77'],[.25,'2e'],[.5,'0d'],[1,'00']])glow.addColorStop(r,'#ffffff'+a);
     brush.fillStyle=glow;brush.fillRect(0,0,64,64);
     return tile;
-  });
+  })();
 
   // Randomized positions within cells leave both long, sparse chains and
   // small groups instead of a fixed illustration or an all-to-all web.
   function point(x,y,near){
-    const a=rand(0,tau), speed=near?rand(4,13):rand(.7,3.8);
-    const bright=Math.random()**3;
+    const a=rand(0,tau), speed=near?rand(3.5,10.5):rand(.45,2.5);
+    const bright=Math.random()**3.5;
     return {x,y,near,phase:rand(0,tau),a,speed,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
-      color:Math.random()<.065?4:Math.floor(rand(0,4)),alpha:near ? .62+bright*.33:.15+bright*.47,
-      r:near?rand(1.05,1.7)+bright*.95:rand(.34,.74)+bright*.44,
-      flare:near&&bright>.73,pass:0,cool:0,heat:0,trail:[],neighbors:[]};
+      alpha:near ? .63+bright*.37:.14+bright*.59,
+      r:near?rand(.83,1.36)+bright*.69:rand(.32,.68)+bright*.39,
+      pass:0,cool:0,heat:0,trail:[],neighbors:[]};
   }
   function build(){
     if(!enabled)return;
@@ -57,7 +57,7 @@
       const x=(i+rand(-.06,1.06))*w/nx,y=(j+rand(-.06,1.06))*h/ny;
       nodes.push(point(x,y,true));
     }
-    const count=Math.min(2100,Math.round(w*h/1090));
+    const count=Math.min(2400,Math.round(w*h/920));
     for(let i=0;i<count;i++)dust.push(point(rand(0,w),rand(0,h),false));
     paint(0);
   }
@@ -148,7 +148,7 @@
         edge.target=Math.max(edge.target,target);
       }
     }
-    ctx.lineWidth=.9;
+    ctx.lineWidth=.84;
     for(const [key,e] of edges){
       const {a,b}=e;
       const d2=(a.x-b.x)**2+(a.y-b.y)**2;
@@ -157,48 +157,38 @@
       if(d2>limit*1.3||(!e.target&&e.brightness<.014)){
         edges.delete(key);continue;
       }
-      ctx.strokeStyle=colors[a.color];
-      ctx.globalAlpha=e.brightness*(.49+heat*.19);
+      ctx.globalAlpha=e.brightness*(.35+heat*.17);
       ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
     }
   }
   function paintPoint(p){
-    const {x,y,r,heat,color,trail}=p;
+    const {x,y,r,heat,trail}=p;
     if(x< -10||x>w+10||y< -10||y>h+10)return;
-    const brightness=p.alpha*(.87+.13*Math.sin(time*.93+p.phase));
+    const brightness=p.alpha*(.95+.05*Math.sin(time*.78+p.phase));
     const opacity=Math.min(1,brightness+heat*.35);
     if(trail.length>1){
-      ctx.lineWidth=p.near ? 1 : .68;ctx.strokeStyle=colors[color];
+      ctx.lineWidth=p.near ? .94 : .64;
       for(let i=1;i<trail.length;i++){
         ctx.globalAlpha=opacity*heat*.58*i/trail.length;
         ctx.beginPath();ctx.moveTo(...trail[i-1]);ctx.lineTo(...trail[i]);ctx.stroke();
       }
     }
     if(p.near||heat>.2){
-      const halo=r*(5.8+3.3*heat);
-      ctx.globalAlpha=opacity*.88;
-      ctx.drawImage(halos[color],x-halo,y-halo,2*halo,2*halo);
-    }
-    if(p.flare){
-      ctx.globalAlpha=.5*brightness;ctx.strokeStyle=colors[color];ctx.lineWidth=.75;
-      ctx.beginPath();ctx.moveTo(x-r*3,y);ctx.lineTo(x+r*3,y);
-      ctx.moveTo(x,y-r*3.5);ctx.lineTo(x,y+r*3.5);ctx.stroke();
+      const halo=r*(4.9+2.6*heat);
+      ctx.globalAlpha=opacity*(.55+.35*heat);
+      ctx.drawImage(starlight,x-halo,y-halo,2*halo,2*halo);
     }
     ctx.globalAlpha=opacity;
-    ctx.fillStyle=p.flare||heat>.64?'#f4faff':colors[color];
     ctx.beginPath();ctx.arc(x,y,r*(1+.15*heat),0,tau);ctx.fill();
   }
 
   function paint(dt){
     time+=dt;
     ctx.clearRect(0,0,w,h);
+    ctx.fillStyle=ctx.strokeStyle=white;
     const follow=1-Math.exp(-dt*16);
     well.x+=(well.tx-well.x)*follow;well.y+=(well.ty-well.y)*follow;
     well.strength+=((well.active?1:0)-well.strength)*(1-Math.exp(-dt*7));
-    if(well.strength>.006){
-      ctx.globalAlpha=.095*well.strength;
-      ctx.drawImage(halos[1],well.x-radius,well.y-radius,radius*2,radius*2);
-    }
     for(const p of dust){advance(p,dt);paintPoint(p)}
     for(const p of nodes)advance(p,dt);
     linkStars(dt);
