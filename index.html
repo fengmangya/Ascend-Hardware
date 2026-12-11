@@ -6,56 +6,66 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="交互式昇腾硬件图鉴。从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，分层查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。">
   <title>昇腾硬件图鉴 · Ascend-Hardware</title>
-  <link rel="stylesheet" href="./atlas.css">
-  <script defer src="./atlas.js"></script>
+  <link rel="stylesheet" href="./atlas.css?v=3">
+  <script defer src="./atlas.js?v=3"></script>
 </head>
 <body>
   <header id="top">
+    <svg class="brand" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1" y="1" width="11" height="11" rx="3" fill="var(--green)"/>
+      <rect x="16" y="1" width="11" height="11" rx="3" fill="var(--purple)"/>
+      <rect x="1" y="16" width="11" height="11" rx="3" fill="var(--blue)"/>
+      <rect x="16" y="16" width="11" height="11" rx="3" fill="var(--orange)"/>
+    </svg>
     <h1>昇腾硬件图鉴</h1>
     <span lang="en">Ascend-Hardware</span>
+    <button type="button" id="full" hidden>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+      <span>全屏</span>
+    </button>
   </header>
   <nav aria-label="图鉴目录">
     <a href="#system" aria-current="location">整机框架</a>
     <a href="#cpu">CPU 与主存</a>
     <a href="#npu">NPU 模组</a>
-    <a href="#core">计算核</a>
+    <a href="#core">AI Die</a>
   </nav>
   <noscript>请在浏览器中启用 JavaScript 以查看硬件结构图。</noscript>
   <main>
     <section class="plate" id="system" aria-labelledby="system-title">
-      <h2 id="system-title">整机框架</h2>
       <div class="atl-head">
-        <label>产品型号<select id="system-model" data-product></select></label>
+        <h2 id="system-title">整机框架</h2>
+        <label><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></label>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
     <section class="plate" id="cpu" aria-labelledby="cpu-title">
-      <h2 id="cpu-title">CPU 与主存</h2>
       <div class="atl-head">
-        <label>产品型号<select id="cpu-model" data-product></select></label>
+        <h2 id="cpu-title">CPU 与主存</h2>
+        <label><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></label>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
     <section class="plate" id="npu" aria-labelledby="npu-title">
-      <h2 id="npu-title">NPU 模组</h2>
       <div class="atl-head">
-        <label>规格示例<select id="npu-model" data-variant></select></label>
+        <h2 id="npu-title">NPU 模组</h2>
+        <label><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></label>
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
     <section class="plate" id="core" aria-labelledby="core-title">
-      <h2 id="core-title">计算核与 AI Die 内的数据通路</h2>
       <div class="atl-head">
-        <label>计算核
-          <select id="core-model" data-core>
+        <h2 id="core-title">AI Die<span> · 计算核与数据通路</span></h2>
+        <label><span>计算核</span>
+          <select id="core-model" aria-label="AI Die 的计算核架构" data-core>
             <option value="mini">初代 310 · Mini</option>
             <option value="max">初代 910 · Max</option>
             <option value="a2" selected>910B / 910C · 2201</option>
             <option value="a5">950PR / 950DT · 3510</option>
           </select>
         </label>
-        <label>查阅
-          <select id="core-topic" data-topic>
+        <label><span>查阅</span>
+          <select id="core-topic" aria-label="AI Die 查阅内容" data-topic>
             <option value="diagram">核内结构</option>
             <option value="paths">数据通路</option>
             <option value="storage">存储规格</option>
@@ -65,13 +75,24 @@
         <span data-meta class="text-small text-muted"></span>
       </div>
     </section>
+    <span aria-hidden="true" class="branch host-branch" title="展开主机侧，查看 CPU 与主存"></span>
+    <span aria-hidden="true" class="branch device-branch" title="展开设备侧，查看 NPU 模组"></span>
+    <span aria-hidden="true" class="branch die-branch" title="展开计算 Die，查看核内结构"></span>
   </main>
   <template id="diagram">
     <div class="atl-stage">
-      <svg class="atl-fig tabular-nums" role="img" aria-label="硬件结构"></svg>
-      <div class="atl-reference tabular-nums" data-reference hidden></div>
+      <div class="figure">
+        <svg class="atl-fig tabular-nums" role="img" aria-label="硬件结构"></svg>
+        <div class="atl-reference tabular-nums" data-reference hidden></div>
+      </div>
       <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span></div>
     </div>
+  </template>
+  <template id="zoom">
+    <button class="zoom" type="button" aria-expanded="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3h6v6m0-6-6 6M9 17H3v-6m0 6 6-6"/></svg>
+      <span>放大</span>
+    </button>
   </template>
   <footer><span>Ascend-Hardware</span><a href="#top">回到顶部</a></footer>
 </body>

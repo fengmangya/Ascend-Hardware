@@ -31,7 +31,7 @@
  function mount(root) {
  const get = selector => root.querySelector(selector);
  const layer = {system:0, cpu:3, npu:1, core:2}[root.id];
- const svg = get('.atl-fig'), reference = get('[data-reference]');
+ const svg = get('.atl-fig'), reference = get('[data-reference]'), figure=get('.figure');
  const sys = get('[data-product]'), spec = get('[data-variant]');
  const coreMenu = get('[data-core]'), topicMenu = get('[data-topic]');
  let width=0,body='',desc='',info='',foot='';
@@ -73,7 +73,8 @@
  const rule=(x1,y1,x2,y2,c=line,t=1)=>path('M'+x1+' '+y1+'L'+x2+' '+y2,c,t);
  function link(x1,y1,x2,y2,both=false,c=line){
    const a=Math.atan2(y2-y1,x2-x1),cos=Math.cos(a),sin=Math.sin(a);
-   function head(x,y,k){const u=5*cos*k,v=5*sin*k;path('M'+(x-u-v*.65)+' '+(y-v+u*.65)+'L'+x+' '+y+'L'+(x-u+v*.65)+' '+(y-v-u*.65),c,1.35)}
+   const tip=Math.min(5,Math.hypot(x2-x1,y2-y1)*(both ? .35 : .75));
+   function head(x,y,k){const u=tip*cos*k,v=tip*sin*k;path('M'+(x-u-v*.65)+' '+(y-v+u*.65)+'L'+x+' '+y+'L'+(x-u+v*.65)+' '+(y-v-u*.65),c,1.35)}
    rule(x1,y1,x2,y2,c,1.35);head(x2,y2,1);if(both)head(x1,y1,-1);
  }
  function frame(x,y,w,h,col,title,sub=''){
@@ -563,13 +564,273 @@
    reference.replaceChildren(table);
    return 1;
  }
+ // The grid keeps labels at reading size. Reflow each schematic into its
+ // available rectangle instead of scaling the tall, expanded drawing down.
+ function band(x,y,w,h,co,name,aside=''){
+   rect(x,y,w,h,mix(co,4),7,mix(co,36));
+   const bh=Math.min(30,Math.max(21,Math.round(h*.14)));
+   rect(x+1,y+1,w-2,bh,mix(co,13),6);
+   txt(x+10,y+bh/2+1,name,'b','start');
+   if(aside)txt(x+w-10,y+bh/2+1,aside,'sub','end');
+   return y+bh;
+ }
+ function box(x,y,w,h,co,name,detail='',bold=false){
+   rect(x,y,w,h,mix(co,bold?15:8),4,mix(co,bold?38:26));
+   const offset=detail?Math.min(11,h*.255):0;
+   txt(x+w/2,y+h/2-offset,name,'b');
+   if(detail)txt(x+w/2,y+h/2+offset,detail,'sub');
+ }
+ function gridSystem(H){
+   const [,year,use,cpu,ncpu,key,n,,racks]=products[product];
+   const a3=key==='910C',mini=key==='310',newer=families[key].gen===3;
+   const tight=width<420,gap=tight?38:width<525?54:72,mid=Math.round((width-gap-4)*.396);
+   const rackH=racks?(H>=218?65:24):0;
+   if(racks){
+     if(rackH===65)rackrow(1,racks);
+     else txt(width/2,11,racks+' 个计算柜 · 4 个互联柜 · 全系统合计','sub');
+   }
+   const top=2+rackH,h=H-top-2;
+   for(const isHost of [true,false]){
+     const col=isHost?host:dev,x=isHost?2:mid+gap+2,w=isHost?mid:width-mid-gap-4,cx=x+w/2;
+     const count=isHost?ncpu:mini?n/4:n,label=isHost?'CPU':mini?'卡':a3?'模组':'NPU';
+     const title=isHost?cpu+' × '+fm(ncpu):mini?'Atlas 300I × '+count:'昇腾 '+key+' × '+fm(n);
+     const cap=band(x,top,w,h,col,isHost?(w<135?'Host':'Host · 主机侧'):(w<145?'Device':'Device · 设备侧'),w<190?'':isHost?'CPU':mini?'推理卡':a3?'HiAM':'NPU');
+     txt(cx,cap+Math.min(20,h*.095),title,'b');
+     const y0=cap+Math.min(39,h*.19),y1=H-2-Math.min(37,h*.18),yc=(y0+y1)/2;
+     if(racks){
+       const cw=Math.min(160,w-27),ch=Math.max(20,Math.min(58,y1-y0-10));
+       for(let j=2;j>0;j--)rect(cx-cw/2+4*j-4,yc-ch/2+3-3*j,cw,ch,mix(col,8),4,mix(col,46));
+       chip(cx-cw/2-4,yc-ch/2+3,cw,ch,col,isHost?'CPU × '+fm(ncpu):'NPU × '+fm(n));
+     }else{
+       const cols=isHost?2:4,rows=Math.ceil(count/cols),gx=tight?6:10,gy=h<180?7:11;
+       const cw=Math.min(112,(w-(tight?14:24)-(cols-1)*gx)/cols),ch=Math.min(68,(y1-y0-(rows-1)*gy)/rows);
+       for(let i=0;i<count;i++){
+         const xx=cx-(cols*(cw+gx)-gx)/2+i%cols*(cw+gx);
+         const yy=yc-(rows*(ch+gy)-gy)/2+Math.floor(i/cols)*(ch+gy);
+         chip(xx,yy,cw,ch,col,cw<47?String(i):label+' '+i);
+       }
+     }
+     let note=isHost?(cpu==='鲲鹏 950'?'鲲鹏 950 平台':cpu==='Intel Xeon'?'双路主机':racks?'节点内 CPU 互联':'CPU 间 HCCS 互联'):
+       mini?'每卡 4 颗昇腾 310，共 '+n+' 颗':key==='910A'?'4 颗一组 HCCS，组间 PCIe':newer?'NPU 间灵衢互联':racks?'节点内外经灵衢互联':a3?'模组间 HCCS 互联':product===5?'NPU 互联配置示例':'NPU 间 HCCS 互联';
+     if(w<(isHost?124:175))note=isHost?(cpu==='鲲鹏 920'?'HCCS 互联':cpu==='Intel Xeon'?'双路主机':'鲲鹏 950'):mini?'每卡 4 颗 · 共 '+n+' 颗':key==='910A'?'HCCS / PCIe':note.replace('节点内外经','');
+     txt(cx,H-2-Math.min(19,h*.085),note,'sub');
+   }
+   const yc=top+h*.575;
+   link(mid+7,yc,mid+gap-3,yc,true);
+   txt(mid+gap/2+2,yc-13,newer?'灵衢':racks?'互联':a3?(gap<65?'主机':'主机传输'):'PCIe','sub');
+   if(width<650)foot=year+' · '+(width<322?'':use+' · ')+fm(n)+' × '+families[key].dies+' = '+fm(n*families[key].dies)+' 个计算 Die';
+ }
+ function gridHost(H){
+   const [,,,cpu,,,,ram]=products[product],tight=width<435,gap=tight?46:65;
+   const w=(width-4-gap)/2,pad=tight?6:10,memH=Math.min(62,Math.max(30,Math.round(H*.185)));
+   const memY=H-2-memH,channel=Math.min(36,Math.round(.115*H)),h=memY-channel-2;
+   for(let i=0;i<2;i++){
+     const x=2+i*(w+gap),cx=x+w/2,ax=x+pad,aw=w-2*pad;
+     const cap=band(x,2,w,h,host,'CPU '+i,w<150?'':cpu);
+     const space=Math.max(4,Math.min(11,(h-29)*.063)),row=(h+2-cap-4*space)/3;
+     const ry=cap+space,dy=row+space;
+     if(aw>=156){
+       box(ax,ry,(aw-space)/2,row,host,'寄存器');
+       box(ax+(aw+space)/2,ry,(aw-space)/2,row,host,aw<195?'L1 / L2':'L1 / L2 缓存');
+     }else box(ax,ry,aw,row,host,'寄存器 · L1/L2');
+     for(let k=0;k<2;k++)rule(cx,ry+dy*k+row,cx,ry+dy*(k+1),wire);
+     box(ax,ry+dy,aw,row,host,aw>175?'L3 缓存 · 多核共享':'L3 缓存');
+     box(ax,ry+dy*2,aw,row,host,'内存控制器','',true);
+     link(cx,2+h+3,cx,memY-3,true);
+     if(w>184)txt(cx+11,memY-channel/2,'内存通道','sub','start');
+     rect(x,memY,w,memH,mix(host,5),6,mix(host,34));
+     const cy=memY+memH/2,detail=w>196&&memH>=38;
+     if(w>=170){
+       const dw=Math.min(78,(w-110)*.65);
+       dimm(cx-53,cy,dw,host);
+       txt(cx+dw/2+7,cy-(detail?10:0),ram+' 主存','b');
+       if(detail)txt(cx+dw/2+7,cy+10,'CPU '+i+' 本地内存','sub');
+     }else txt(cx,cy,ram+' 主存','b');
+   }
+   link(7+w,2+h*.60,width-7-w,2+h*.60,true);
+   txt(width/2,h*.60-11,cpu==='鲲鹏 920'?'HCCS':'互联','sub');
+   if(width<565)foot=cpu+' × '+fm(products[product][4])+' · 每颗 CPU 连接本地 '+ram+' 主存';
+ }
+ function gridNpu(H){
+   const f=families[family],cc=f.sku[version][1],isC=family==='910C',old=f.gen===1;
+   const local=isC&&version===0,is950=f.gen===3,is310=family==='310',io=family==='910A'||is950;
+   const gap=width<475?37:55,dies=isC?2:1,w=(width-4-(dies-1)*gap)/dies;
+   const mh=Math.min(60,Math.max(32,Math.round(H*.16))),ay=mh+Math.min(34,Math.round(H*.095))+2;
+   const ioH=io?Math.min(51,Math.max(28,H*.13)):0;
+   const bottom=H-2-(io?ioH+Math.min(28,H*.085):0),h=bottom-ay;
+   for(let i=0;i<dies;i++){
+     const x=2+i*(w+gap),cx=x+w/2,bw=w-16,ax=x+8;
+     const mem=isC?(w<190?'本地 HBM':'Die '+i+' 本地 HBM'):is310?'LPDDR4X':is950?f.mem+' × '+f.banks:family==='910A'?'HBM2 × 4':'HBM · 高带宽内存';
+     const amount=local?'64 GiB':is310?'每卡共 32 GB':'';
+     rect(x,2,w,mh,mix(dev,7),6,mix(dev,32));
+     if(is950&&w>420){
+       const pitch=Math.min(38,(w-204)/f.banks),center=cx-90;
+       for(let k=0;k<f.banks;k++)hbm(center+(k-(f.banks-1)/2)*pitch,1+mh/2,dev,Math.min(.92,pitch/42));
+       txt(cx+pitch*f.banks/2+4,2+mh/2,mem,'b');
+     }else{
+       const icon=w>155,tx=cx+(icon?20:0);
+       if(icon&&!is310)hbm(cx-(is950?89:w<190?42:67),1+mh/2,dev,Math.min(.87,mh/47));
+       if(is310)dimm(cx-60,2+mh/2,60,dev);
+       txt(tx,2+mh/2-(amount?mh*.21:0),mem,'b');
+       if(amount)txt(tx,2+mh/2+mh*.21,amount,'sub');
+     }
+     link(cx,5+mh,cx,ay-3,true);
+     if(is950)txt(cx+10,(ay+mh)/2+1,'内存接口','sub','start');
+     const cap=band(x,ay,w,h,dev,is950?'AI Die × 2':'计算 Die '+i,w<192?'':isC?'单 Die 核数':is950?'双 Die 核数合计':old?'耦合式':'分离式');
+     const space=Math.min(10,Math.max(4,h*.037)),y1=cap+space,cacheH=Math.max(local?30:21,Math.min(local?48:37,(h-35)*.24));
+     box(ax,y1,bw,cacheH,dev,local||w<190?'L2 Cache':is950?'L2 Cache · 统一访问':'L2 Cache · 共享 SRAM',local?'168 MiB':'');
+     const y=y1+cacheH+space,fh=bottom-space-y;
+     if(old){
+       coremarks(ax+6,y+2,bw-12,Math.max(20,fh*.55),cc,vec,true);
+       txt(cx,y+fh*.71,'耦合式 AI Core × '+cc,'b');
+       if(fh>77)txt(cx,y+fh*.9,'每核含向量单元和矩阵单元','sub');
+     }else{
+       const stacked=w<158||fh<48,unit=stacked?bw:(bw-space)/2,hh=stacked?(fh-space)/2:fh;
+       for(let k=0;k<2;k++){
+         const sx=ax+(stacked?0:k*(unit+space)),sy=y+(stacked?k*(hh+space):0),co=k?cube:vec,num=cc*(k?1:2)/dies;
+         const name=(k?'AIC':'AIV')+' × '+num;
+         if(stacked){box(sx,sy,unit,hh,co,name);continue}
+         rect(sx,sy,unit,hh,mix(co,6),5,mix(co,26));
+         const detail=hh>78,top=Math.min(30,hh*.3),base=detail?Math.min(28,hh*.24):4;
+         txt(sx+unit/2,sy+top*.55,name,'b');
+         coremarks(sx+5,sy+top+2,unit-10,hh-top-base-3,num,co);
+         if(detail)txt(sx+unit/2,sy+hh-base*.52,k?'矩阵核':'向量核','sub');
+       }
+     }
+   }
+   if(isC){
+     const y=ay+h*.53;
+     link(w+6,y,width-w-6,y,true);txt(width/2,y-13,'SIO','sub');
+   }
+   if(io){
+     const n=is950?2:1,iw=(width-4-10*(n-1))/n;
+     for(let j=0;j<n;j++){
+       const x=2+j*(iw+10),cx=x+iw/2,y=H-2-ioH;
+       link(cx,bottom+3,cx,y-3,true);
+       box(x,y,iw,ioH,host,is950?'IO Die '+j:'IO Die · Nimbus V3',ioH>37?'对外通信':'');
+     }
+     if(is950)txt(width/2,(bottom+H-2-ioH)/2,'D2D','sub');
+   }
+   if(width>595&&(isC||family==='910B'))foot+=' · 未单列 IO Die';
+   if(width<415&&!old)foot=f.dies+' 个计算 Die · '+cc*2+' AIV + '+cc+' AIC';
+ }
+ function gridCore(H){
+   const [ub,l1,ab,c,bt,fp]=capacities[core],older=core==='max'||core==='mini',modern=core==='a5';
+   const slim=width<455,tiny=width<338,wide=width>=580;
+   const S=width<450?5:8,vg=Math.round((width-4-S)*(older?.41:.323)),rx=2+vg+S,rw=width-rx-2;
+   const scale=Math.min(H/210,1.85);
+   const gmH=17*scale,ey=2+gmH,top=ey+15*scale;
+   const pad=slim?4:7,bottom=H-2;
+   const scalarH=17*scale,scalarY=bottom-3*scale-scalarH;
+   const first=top+18*scale;
+   // Reserve full lines for the capacity below each label and for the MTE1 bus.
+   const bufH=Math.min(54,29*scale),matrixHeight=16*scale;
+   const l1Y=first,cY=scalarY-3*scale-bufH;
+   const space=cY-first-2*bufH-matrixHeight;
+   const bufferY=first+bufH+space*.50,cubeY=bufferY+bufH+space*.25;
+   const x=2+pad,vw=vg-2*pad,vc=x+vw/2,ax=rx+pad,rail=rx+rw-pad;
+   const mw=rw-2*pad-(older?0:slim?10:16);
+   const bandH=first-top-4;
+   box(2,2,width-4,gmH,dev,slim?'GM · 全局内存　|　核外 L2 缓存':'GM · 全局内存　　|　　L2 Cache · 核外共享缓存');
+   for(const [xx,ww,co,title] of [[2,vg,vec,older?'Vector':slim?'AIV':'AIV · 向量核'],[rx,rw,cube,older?'Cube':slim?'AIC':'AIC · 矩阵核']]){
+     rect(xx,top,ww,bottom-top,mix(co,3),7,mix(co,38));
+     rect(xx+1,top+1,ww-2,bandH,mix(co,12),6);
+     txt(xx+ww/2,top+bandH/2+1,title,'b');
+   }
+   const ports=[x+6,x+vw-6,ax+6,rail];
+   const channel=(i,out,lab,co)=>{
+     const xx=ports[i];
+     link(xx,out?first-2:ey+2,xx,out?ey+2:first-2,false,mix(co,78));
+     txt(xx+(out?-4:4),(ey+top)/2,lab,'sub',out?'end':'start');
+   };
+   channel(0,false,'MTE2',vec);channel(1,true,'MTE3',vec);channel(2,false,'MTE2',cube);
+   box(x,first,vw,bufH,vec,slim?'UB':'UB · 向量缓冲',ub);
+   box(ax,first,mw,bufH,cube,slim?'L1':'L1 · 矩阵与参数暂存',l1||'矩阵暂存');
+   if(older)link(ax-1,first+bufH/2,x+vw+1,first+bufH/2);
+   const count=older?2:tiny?3:4,step=slim?3:6,bw=(mw-(count-1)*step)/count;
+   const last=ax+(count-1)*(bw+step),fx=last+bw/2,lhs=older?mw:last-ax-step;
+   const labels=older||!tiny?['L0A','L0B',wide?'BT 偏置':'BT',wide?'FP 参数':'FP']:['L0A/B','BT','FP'];
+   const sizes=older||!tiny?[ab||'左矩阵',ab||'右矩阵',bt,fp]:[ab,bt,fp];
+   const vcY=older?cY:modern?cubeY:bufferY+space*.28;
+   const mH=older?bufH:modern?matrixHeight:cY+bufH-vcY;
+   const splitAt=bufferY-(bufferY-l1Y-bufH)*.29;
+   const mid0=ax+bw/2,mid1=older?last+bw/2:last-step-bw/2;
+   const trunk=(mid0+mid1)/2;
+   rule(trunk,l1Y+bufH,trunk,splitAt);
+   rule(mid0,splitAt,mid1,splitAt);
+   txt(older?mid0:trunk-5,(l1Y+bufH+splitAt)/2,'MTE1','sub',older?'middle':'end');
+   for(let k=0;k<count;k++){
+     const left=ax+k*(bw+step),pt=left+bw/2,aux=!older&&k>=count-2;
+     box(left,bufferY,bw,bufH,aux?host:cube,labels[k],sizes[k]);
+     if(!older&&k===count-1){
+       const ix=left+bw-4;
+       link(ix,l1Y+bufH+1,ix,bufferY-1);
+       txt(ix-4,(l1Y+bufH+bufferY)/2,'FIX','sub','end');
+     }else link(pt,splitAt,pt,bufferY-1);
+     link(pt,bufferY+bufH+2,pt,cubeY-2,false,aux?mix(host,76):line);
+   }
+   box(ax,cubeY,lhs,matrixHeight,cube,slim?'Cube':'Cube · 矩阵乘加','',true);
+   const center=ax+lhs/2;
+   link(center,cubeY+matrixHeight+1,center,cY-1);
+   box(ax,cY,lhs,bufH,cube,slim?'L0C':'L0C · 累加结果',c||'累加结果');
+   if(older){
+     link(ax-1,cY+bufH/2,x+vw+1,cY+bufH/2);
+   }else{
+     box(last,cubeY,bw,matrixHeight,cube,'Fixpipe','',true);
+     rule(ax+lhs+2,cY+bufH/2,fx,cY+bufH/2,mix(cube,80),1.3);
+     link(fx,cY+bufH/2,fx,cubeY+matrixHeight+2,false,mix(cube,80));
+     rule(last+bw+1,cubeY+matrixHeight/2,rail,cubeY+matrixHeight/2,mix(cube,80),1.3);
+     link(rail,cubeY+matrixHeight/2,rail,ey+2,false,mix(cube,80));
+     txt(rail-6,(ey+top)/2,slim?'写回':'写回 GM','sub','end');
+   }
+   if(modern){
+     link(vc,first+bufH+2,vc,bufferY-2,true);
+     box(x,bufferY,vw,bufH,vec,slim?'SIMD':'SIMD 寄存器','32 × 256 B');
+     link(vc,bufferY+bufH+2,vc,cubeY-2,true);
+     box(x,cubeY,vw,matrixHeight,vec,slim?'Vector':'Vector · SIMD','',true);
+     box(x,cY,vw,bufH,vec,'SIMT',slim?'4 Warp':'4 个 Warp 调度器',true);
+   }else{
+     link(vc,first+bufH+2,vc,vcY-2,true,mix(vec,75));
+     if(!slim)txt(vc+7,(first+bufH+vcY)/2,'读写 UB','sub','start');
+     if(!older&&mH>=60){
+       rect(x,vcY,vw,mH,mix(vec,12),5,mix(vec,37));
+       txt(vc,vcY+mH*.2,slim?'Vector':'Vector · SIMD','b');
+       const lane=(vw-14)/8;
+       for(let i=0;i<8;i++)rect(x+8+i*lane,vcY+mH*.39,lane-2,mH*.19,mix(vec,52),1);
+       txt(vc,vcY+mH*.78,slim?'SIMD':'逐元素运算、归约','sub');
+     }else box(x,vcY,vw,mH,vec,'Vector',slim?'SIMD':'SIMD 向量计算',true);
+   }
+   if(older)box(x,scalarY,width-2*x,scalarH,host,'共享 Scalar · 标量运算与指令分发');
+   else{
+     box(x,scalarY,vw,scalarH,host,slim?'Scalar':modern?'Scalar + Aux Scalar':'Scalar · 标量控制',scalarH>=33&&!slim?'ICache / DCache':'');
+     box(ax,scalarY,rw-2*pad,scalarH,host,slim?'Scalar':'Scalar · 标量控制',scalarH>=33&&!slim?'ICache / DCache':'');
+   }
+   if(!older)foot=modern?(slim?'组内直连 L0C → UB、L1 ↔ UB':'组内直连 L0C → UB、L1 ↔ UB。SSBuffer 用于核间通信。'):(slim?'2 AIV + 1 AIC · 经 GM 交换数据':'每组 2 AIV + 1 AIC，各展开 1 核。两种核通过 GM 交换数据。');
+   if(older&&slim)foot=core==='mini'?'初代 310 · L1 和 L0 容量未核实':'L0C → Vector → UB → GM';
+ }
+ let lastWidth=0,lastHeight=0;
  function render(){
-   body='';width=Math.max(286,Math.round(root.clientWidth||700));
+   if(!root.clientWidth)return;
+   lastWidth=figure.clientWidth;lastHeight=figure.clientHeight;
+   body='';width=Math.max(284,lastWidth);
    const tableView=layer===2&&topic!=='diagram';
    svg.hidden=tableView;svg.style.display=tableView?'none':'block';reference.hidden=!tableView;
-   const h=[overview,single,internal,hostMemory][layer]();
+   const grid=getComputedStyle(root).getPropertyValue('--grid-view').trim()==='1';
+   let h=[overview,single,internal,hostMemory][layer]();
+   if(grid&&!tableView&&lastWidth&&lastHeight){
+     body='';
+     // Keep the whole schematic visible in short windows without merging labels.
+     const fit=Math.max(1,284/lastWidth,[154,174,210,150][layer]/lastHeight);
+     width=Math.round(lastWidth*fit);
+     h=Math.round(lastHeight*fit);
+     const type=Math.min(width<400?12:width<530?13:16,Math.max(12.5,Math.round(h/(layer===2||layer===1?22:15))));
+     svg.style.setProperty('--diagram-type',type+'px');
+     svg.style.setProperty('--diagram-small',Math.max(11,type-1.5)+'px');
+     [gridSystem,gridNpu,gridCore,gridHost][layer](h);
+   }
    svg.setAttribute('viewBox','0 0 '+width+' '+h);svg.setAttribute('height',String(h));svg.setAttribute('aria-label',desc);svg.innerHTML=body;
    get('[data-meta]').textContent=info;get('[data-foot]').textContent=foot;
+   if(tableView&&grid&&reference.offsetHeight)reference.scrollTop=0;
  }
 
  function refresh(){
@@ -595,16 +856,61 @@
    });
  }
  refresh();
- new ResizeObserver(()=>{
-   if (Math.max(286,Math.round(root.clientWidth))!==width) render();
- }).observe(root);
+ const ro=new ResizeObserver(()=>{
+   if(!root.clientWidth)return;
+   const grid=getComputedStyle(root).getPropertyValue('--grid-view').trim()==='1';
+   if(figure.clientWidth!==lastWidth||grid&&topic==='diagram'&&lastHeight!==figure.clientHeight)render();
+ });
+ ro.observe(figure);
+ return render;
  }
 
- for(const section of document.querySelectorAll('main section')){
-   section.append(document.getElementById('diagram').content.cloneNode(true));
-   mount(section);
- }
  const sections=[...document.querySelectorAll('main section')];
+ const repaint=[];
+ function enlarge(section) {
+   if(section)document.body.dataset.focus=section.id;
+   else delete document.body.dataset.focus;
+   sections.forEach((panel,i)=>{
+     const active=section===panel,toggle=panel.querySelector('.zoom');
+     panel.classList.toggle('expanded',active);
+     const name=panel.querySelector('h2').textContent;
+     toggle.title=active?'返回总览 (Esc)':'放大'+name;
+     toggle.setAttribute('aria-label',toggle.title);
+     toggle.setAttribute('aria-expanded',String(active));
+     toggle.querySelector('span').textContent=active?'返回总览':'放大';
+   });
+   repaint.forEach(draw=>draw());
+   window.scrollTo(0,0);
+ }
+ for(const section of sections){
+   section.append(document.getElementById('diagram').content.cloneNode(true));
+   section.querySelector('.atl-head').append(document.getElementById('zoom').content.cloneNode(true));
+   const toggle=section.querySelector('.zoom');
+   toggle.addEventListener('click',()=>enlarge(section.classList.contains('expanded')?null:section));
+   repaint.push(mount(section));
+ }
+ enlarge(null);
+ const desktop=matchMedia('(min-width:640px) and (min-height:540px)');
+ desktop.addEventListener('change',()=>enlarge(null));
+ document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&document.body.dataset.focus){
+     const b=document.querySelector('.expanded .zoom');
+     enlarge(null);b.focus({preventScroll:true});
+   }
+ });
+ const fullscreen=document.getElementById('full');
+ if(document.fullscreenEnabled){
+   fullscreen.hidden=false;
+   fullscreen.addEventListener('click',async()=>{
+     try{
+       if(document.fullscreenElement)await document.exitFullscreen();
+       else await document.documentElement.requestFullscreen();
+     }catch{fullscreen.hidden=true}
+   });
+   document.addEventListener('fullscreenchange',()=>{
+     fullscreen.querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏';
+   });
+ }
  const anchors=[...document.querySelectorAll('nav a')];
  function markSection(){
    let active=0;

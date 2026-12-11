@@ -16,16 +16,20 @@ Hope you enjoy it!
 
 ## 使用方法 · How to use
 
-四个视图在同一页从上到下排列。每个视图都可以单独切换，其他视图会保留你选中的型号。
+宽屏上用四张等大的图展示硬件结构。从左侧居中的整机框架开始，向右上看 CPU 与主存，向右下看 NPU 模组。沿着 NPU 向右看，就能看到 AI Die 内的计算核和数据通路。
 
-All four views appear on one page. Change the selection in any view without affecting the other three.
+列间箭头表示展开查看。四个视图可以独立切换型号，方便跨代对照。点击任一视图右上角的放大按钮查看细节，按 Esc 返回总览。手机窄屏自动改为单列。
+
+On wide screens, start with the system on the left. Follow the upper arrow to the CPUs and main memory, or the lower arrow to the NPU module. Continue right from the NPU to explore the compute units and data paths inside an AI die.
+
+The arrows between columns point to detail views. Each view has its own selector for comparing generations. Expand any panel for the full diagram and press Esc to return to the overview. Phones use a single column.
 
 | 视图 · View | 可以查看的内容 · What to explore |
 | --- | --- |
 | 整机框架 · System | CPU、NPU 数量和互联方式 · CPU and NPU counts and interconnects |
 | CPU 与主存 · Host | 缓存、内存控制器和本地内存 · Caches, memory controllers, and local memory |
 | NPU 模组 · NPU | 计算 Die、设备内存与核数 · Compute dies, device memory, and core counts |
-| 计算核 · AI Core | 数据通路、存储规格与计算精度 · Data paths, buffer capacities, and numerical formats |
+| AI Die · 计算核 | 数据通路、存储规格与计算精度 · Data paths, buffer capacities, and numerical formats |
 
 ## 本地查看 · Run locally
 
