@@ -1312,8 +1312,11 @@
      }catch{fullscreen.hidden=true}
    });
    document.addEventListener('fullscreenchange',()=>{
-     fullscreen.querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏';
-     fullscreen.setAttribute('aria-label',fullscreen.textContent.trim());
+     const label=document.fullscreenElement?'退出全屏':'全屏';
+     fullscreen.querySelector('span').textContent=label;
+     fullscreen.title=label;
+     fullscreen.setAttribute('aria-label',label);
+     fullscreen.setAttribute('aria-pressed',String(!!document.fullscreenElement));
    });
  }
  const anchors=[...document.querySelectorAll('nav a')];
