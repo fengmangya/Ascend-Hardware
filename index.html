@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="交互式昇腾硬件图鉴。从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，分层查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。">
+  <title>昇腾硬件图鉴 · Ascend-Hardware</title>
+  <link rel="stylesheet" href="./atlas.css">
+  <script defer src="./atlas.js"></script>
+</head>
+<body>
+  <header id="top">
+    <h1>昇腾硬件图鉴</h1>
+    <span lang="en">Ascend-Hardware</span>
+  </header>
+  <nav aria-label="图鉴目录">
+    <a href="#system" aria-current="location">整机框架</a>
+    <a href="#cpu">CPU 与主存</a>
+    <a href="#npu">NPU 模组</a>
+    <a href="#core">计算核</a>
+  </nav>
+  <noscript>请在浏览器中启用 JavaScript 以查看硬件结构图。</noscript>
+  <main>
+    <section class="plate" id="system" aria-labelledby="system-title">
+      <h2 id="system-title">整机框架</h2>
+      <div class="atl-head">
+        <label>产品型号<select id="system-model" data-product></select></label>
+        <span data-meta class="text-small text-muted"></span>
+      </div>
+    </section>
+    <section class="plate" id="cpu" aria-labelledby="cpu-title">
+      <h2 id="cpu-title">CPU 与主存</h2>
+      <div class="atl-head">
+        <label>产品型号<select id="cpu-model" data-product></select></label>
+        <span data-meta class="text-small text-muted"></span>
+      </div>
+    </section>
+    <section class="plate" id="npu" aria-labelledby="npu-title">
+      <h2 id="npu-title">NPU 模组</h2>
+      <div class="atl-head">
+        <label>规格示例<select id="npu-model" data-variant></select></label>
+        <span data-meta class="text-small text-muted"></span>
+      </div>
+    </section>
+    <section class="plate" id="core" aria-labelledby="core-title">
+      <h2 id="core-title">计算核与 AI Die 内的数据通路</h2>
+      <div class="atl-head">
+        <label>计算核
+          <select id="core-model" data-core>
+            <option value="mini">初代 310 · Mini</option>
+            <option value="max">初代 910 · Max</option>
+            <option value="a2" selected>910B / 910C · 2201</option>
+            <option value="a5">950PR / 950DT · 3510</option>
+          </select>
+        </label>
+        <label>查阅
+          <select id="core-topic" data-topic>
+            <option value="diagram">核内结构</option>
+            <option value="paths">数据通路</option>
+            <option value="storage">存储规格</option>
+            <option value="units">计算与精度</option>
+          </select>
+        </label>
+        <span data-meta class="text-small text-muted"></span>
+      </div>
+    </section>
+  </main>
+  <template id="diagram">
+    <div class="atl-stage">
+      <svg class="atl-fig tabular-nums" role="img" aria-label="硬件结构"></svg>
+      <div class="atl-reference tabular-nums" data-reference hidden></div>
+      <div class="atl-foot"><span class="tabular-nums" aria-live="polite" data-foot></span></div>
+    </div>
+  </template>
+  <footer><span>Ascend-Hardware</span><a href="#top">回到顶部</a></footer>
+</body>
+</html>
