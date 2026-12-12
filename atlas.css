@@ -312,14 +312,20 @@ html:has(#catalog[open]) {overflow:hidden;}
   --pick-line:#efaa59;--hover-choice:#284160;
 }
 .plate.system {--background:#fff;--edge-color:#acceea;}
-.plate.cpu {--background:#d3c2fb;--edge-color:#ae92ed;}
+.plate.cpu {
+  --background:#d3c2fb;--edge-color:#ae92ed;
+  --pin-color:#b29ae9;--rim-color:#9b79d5;--mark-color:#663aa9;
+}
 .plate.npu {
   --background:#99dec5;--edge-color:#43b692;
-  --pin-color:#64c4a3;--pin-length:5px;--pin-pitch:clamp(11px,1vw,17px);--rim:5px;
+  --pin-color:#64c4a3;--rim-color:#49aa8e;--mark-color:#187d60;
+}
+.plate:is(.cpu,.npu) {
+  --pin-length:5px;--pin-pitch:clamp(11px,1vw,17px);--rim:5px;
   position:relative;border-radius:9px;
 }
-.plate.npu::before,.plate.npu::after {content:"";position:absolute;pointer-events:none;}
-.plate.npu::before {
+.plate:is(.cpu,.npu)::before,.plate:is(.cpu,.npu)::after {content:"";position:absolute;pointer-events:none;}
+.plate:is(.cpu,.npu)::before {
   inset:calc(-1px - var(--pin-length));
   --horizontal-pins:repeating-linear-gradient(90deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
   --vertical-pins:repeating-linear-gradient(0deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
@@ -329,8 +335,8 @@ html:has(#catalog[open]) {overflow:hidden;}
     var(--vertical-pins) left center / var(--pin-length) calc(100% - 36px) no-repeat,
     var(--vertical-pins) right center / var(--pin-length) calc(100% - 36px) no-repeat;
 }
-.plate.npu::after {
-  inset:var(--rim);border:1px solid #49aa8e;border-radius:4px;
+.plate:is(.cpu,.npu)::after {
+  inset:var(--rim);border:1px solid var(--rim-color);border-radius:4px;
 }
 .plate.core {--background:var(--die-surface);--edge-color:#66c2a6;}
 .plate {
@@ -349,8 +355,8 @@ html:has(#catalog[open]) {overflow:hidden;}
   --background:#fff;
   --trace:#40546e;--wire:#90a3b9;
 }
-.plate.npu {
-  background-image:radial-gradient(circle at calc(var(--rim) - 1px) calc(var(--rim) - 1px),#187d60 0 1.25px,transparent 1.6px);
+.plate:is(.cpu,.npu) {
+  background-image:radial-gradient(circle at calc(var(--rim) - 1px) calc(var(--rim) - 1px),var(--mark-color) 0 1.25px,transparent 1.6px);
 }
 .plate .atl-head {min-width:0;}
 /* Only the opening owns these layers. The steady-state diagrams have no filter. */
@@ -504,7 +510,7 @@ body[data-many]:not([data-focus]) .row-tools {
     background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 36%,transparent) 12% 88%,transparent);
   }
   body[data-many] .plate:not(.expanded) {padding:5px 8px;gap:3px;border-radius:10px;}
-  body[data-many] .plate.npu:not(.expanded) {--pin-length:3px;--rim:3px;border-radius:7px;}
+  body[data-many] .plate:is(.cpu,.npu):not(.expanded) {--pin-length:3px;--rim:3px;border-radius:7px;}
   body[data-many] .plate:not(.expanded) .atl-head {display:flex;flex-wrap:nowrap;gap:5px;}
   body[data-many] .plate:not(.expanded) .atl-head .field {min-width:0;flex:1;}
   body[data-many] .core:not(.expanded) .atl-head .field:first-of-type {flex:1.7;}
@@ -534,6 +540,10 @@ body[data-many]:not([data-focus]) .row-tools {
     body[data-many] .plate:not(.expanded) .atl-head .field .choice {font-size:11px;padding-inline:4px 17px;}
     body[data-many] .plate:not(.expanded) .atl-head .zoom {width:18px;padding-inline:1px;}
   }
+}
+@media(min-width:640px) and (min-height:540px) and (max-height:800px) {
+  .plate:is(.cpu,.npu):not(.expanded) {--pin-length:3px;}
+  body[data-many] .plate:is(.cpu,.npu):not(.expanded) {--pin-length:2px;}
 }
 @media(min-width:640px) and (max-width:739px) and (min-height:540px){
   body[data-many]:not([data-focus]) .machine {padding-top:26px;}
