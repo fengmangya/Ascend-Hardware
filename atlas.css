@@ -393,13 +393,14 @@ body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0
 .plate .zoom:hover {--page:#fff;}
 .plate .zoom[aria-expanded=true] {color:var(--foreground);}
 .plate .atl-reference th {background:color-mix(in srgb,var(--background) 85%,#fff);}
-.hardware-pair :is(.plate,.photo-slot) {cursor:pointer;}
+.hardware-pair [data-trace-pick]:not(svg),
+.hardware-pair svg[data-trace-pick] > * {cursor:pointer;}
 .hardware-pair .plate :is(td,th) {cursor:text;}
 .hardware-pair .plate .atl-head h2>.trace-toggle {
   display:inline;padding:0;border:0;border-radius:2px;min-height:0;
   color:inherit;background:transparent;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;
 }
-.trace-toggle:hover {text-decoration:underline;text-underline-offset:.18em;}
+.trace-toggle:is(:hover,[aria-pressed=true]) {text-decoration:underline;text-underline-offset:.18em;}
 /* Only unselected surfaces change palette. The first chip or die on each active
    path continues to inherit the original SVG colors, even inside a gray panel. */
 .machine[data-trace] .plate:not(.trace-selected) {

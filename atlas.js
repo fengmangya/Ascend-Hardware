@@ -103,6 +103,7 @@
  const get = selector => root.querySelector(selector);
  const layer = ['system','npu','core','cpu'].findIndex(key=>root.classList.contains(key));
  const svg = get('.atl-fig'), reference = get('[data-reference]'), figure=get('.figure');
+ if(root.matches('.cpu,.core'))svg.dataset.tracePick=root.closest('.hardware-pair').dataset.layer;
  const sys = get('[data-product]'), spec = get('[data-variant]');
  const coreMenu = get('[data-core]'), topicMenu = get('[data-topic]');
  let width=0,body='',desc='',info='',foot='';
@@ -169,9 +170,9 @@
  const finishUnmarked=()=>{};
  const closePart=()=>{body+='</g>'};
  function tracePart(kind,first){
-   if(!kind||(!first&&kind==='die'))return finishUnmarked;
-   const pick=kind==='die'?'':' data-trace-pick="'+kind+'"';
-   body+='<g'+pick+(first?' data-trace-part="'+kind+'"':'')+'>';
+   if(!kind||!first)return finishUnmarked;
+   const layer=kind==='die'?'core':kind;
+   body+='<g data-trace-part="'+kind+'" data-trace-pick="'+layer+'">';
    return closePart;
  }
  function chip(x,y,w,h,c,label,kind,first=false){
@@ -1445,23 +1446,24 @@
    if([...field.options].some(o=>o.value===value))field.value=value;
  }
  function bindLayerHighlights(node){
-   const layers=new Set();
+   const switches=[...node.querySelectorAll('button.trace-toggle')];
+   const activeRoutes=new Set();
    node.addEventListener('click',event=>{
-     const pair=event.target.closest('.hardware-pair');
-     if(!pair||event.target.closest('.field,.zoom,a,input,select,textarea'))return;
+     const trigger=event.target.closest('[data-trace-pick]');
+     if(!trigger||event.target.matches('svg.atl-fig'))return;
      const selection=window.getSelection();
-     if(!event.target.closest('.trace-toggle,.photo-slot')&&selection&&!selection.isCollapsed&&
-        pair.contains(selection.anchorNode))return;
+     if(trigger.closest('svg')&&selection&&!selection.isCollapsed&&node.contains(selection.anchorNode))return;
 
-     const layer=event.target.closest('[data-trace-pick]')?.dataset.tracePick||pair.dataset.layer;
-     const target=node.querySelector('[data-layer="'+layer+'"]');
-     const active=!layers.has(layer);
-     if(active)layers.add(layer);
-     else layers.delete(layer);
-     target.querySelector('.plate').classList.toggle('trace-selected',active);
-     target.querySelector('.trace-toggle').setAttribute('aria-pressed',String(active));
-     // Overlapping paths share the same upstream chip until both are switched off.
-     if(layers.size)node.dataset.trace=[...layers].join(' ');
+     const route=trigger.dataset.tracePick;
+     if(activeRoutes.has(route))activeRoutes.delete(route);
+     else activeRoutes.add(route);
+     // Derive every panel from the same active routes. Shared instances use their union in CSS.
+     for(const button of switches){
+       const on=activeRoutes.has(button.dataset.tracePick);
+       button.setAttribute('aria-pressed',String(on));
+       button.closest('.plate').classList.toggle('trace-selected',on);
+     }
+     if(activeRoutes.size)node.dataset.trace=[...activeRoutes].join(' ');
      else delete node.dataset.trace;
    });
  }

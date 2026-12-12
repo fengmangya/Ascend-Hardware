@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="交互式昇腾硬件图鉴。从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，分层查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。">
   <title>昇腾硬件图鉴 · Ascend-Hardware</title>
-  <link rel="stylesheet" href="./atlas.css?v=15">
-  <script defer src="./atlas.js?v=16"></script>
+  <link rel="stylesheet" href="./atlas.css?v=16">
+  <script defer src="./atlas.js?v=17"></script>
   <script defer src="./particles.js?v=10"></script>
 </head>
 <body>
@@ -80,37 +80,37 @@
       <figure class="photo-slot"><img alt=""></figure>
       <section class="plate system" id="system" aria-labelledby="system-title">
         <div class="atl-head">
-          <h2 id="system-title"><button type="button" class="trace-toggle" aria-pressed="false" aria-label="聚焦整机框架" title="保留整机框架的原色，再点一次取消">整机框架</button></h2>
+          <h2 id="system-title">整机框架</h2>
           <div class="field"><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></div>
           <span data-meta class="text-small text-muted"></span>
         </div>
       </section>
     </div>
     <div class="hardware-pair" data-layer="cpu">
-      <figure class="photo-slot"><img src="./art/cpu.webp" alt="CPU 封装概念图，俯视"></figure>
+      <figure class="photo-slot" data-trace-pick="cpu" title="切换 CPU 联动"><img src="./art/cpu.webp" alt="CPU 封装概念图，俯视"></figure>
       <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
         <div class="atl-head">
-          <h2 id="cpu-title"><button type="button" class="trace-toggle" aria-pressed="false" aria-label="聚焦 CPU" title="保留本框和整机中第一颗 CPU 的原色">CPU 与主存</button></h2>
+          <h2 id="cpu-title"><button type="button" class="trace-toggle" data-trace-pick="cpu" aria-pressed="false" aria-label="切换 CPU 联动" title="保留 CPU 整框和整机中第一颗 CPU 的原色">CPU 与主存</button></h2>
           <div class="field"><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></div>
           <span data-meta class="text-small text-muted"></span>
         </div>
       </section>
     </div>
     <div class="hardware-pair" data-layer="npu">
-      <figure class="photo-slot"><img src="./art/npu.webp" alt="昇腾 NPU 模组概念图，俯视"></figure>
+      <figure class="photo-slot" data-trace-pick="npu" title="切换 NPU 联动"><img src="./art/npu.webp" alt="昇腾 NPU 模组概念图，俯视"></figure>
       <section class="plate npu" id="npu" aria-labelledby="npu-title">
         <div class="atl-head">
-          <h2 id="npu-title"><button type="button" class="trace-toggle" aria-pressed="false" aria-label="聚焦 NPU" title="保留本框和整机中第一个 NPU 模组或加速卡的原色">NPU 模组</button></h2>
+          <h2 id="npu-title"><button type="button" class="trace-toggle" data-trace-pick="npu" aria-pressed="false" aria-label="切换 NPU 联动" title="保留 NPU 整框和整机中第一个 NPU 模组或加速卡的原色">NPU 模组</button></h2>
           <div class="field"><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></div>
           <span data-meta class="text-small text-muted"></span>
         </div>
       </section>
     </div>
     <div class="hardware-pair" data-layer="core">
-      <figure class="photo-slot"><img src="./art/die.webp" alt="AI Die 裸片概念图，俯视"></figure>
+      <figure class="photo-slot" data-trace-pick="core" title="切换 AI Die 联动"><img src="./art/die.webp" alt="AI Die 裸片概念图，俯视"></figure>
       <section class="plate core" id="core" aria-labelledby="core-title">
         <div class="atl-head">
-          <h2 id="core-title"><button type="button" class="trace-toggle" aria-pressed="false" aria-label="聚焦 AI Die" title="保留本框、第一颗 AI Die 和所属 NPU 的原色">AI Die<span> · 计算核与数据通路</span></button></h2>
+          <h2 id="core-title"><button type="button" class="trace-toggle" data-trace-pick="core" aria-pressed="false" aria-label="切换 AI Die 联动" title="保留 AI Die 整框、第一颗 AI Die 和所属 NPU 的原色">AI Die<span> · 计算核与数据通路</span></button></h2>
           <div class="field"><span>计算核</span>
             <select id="core-model" aria-label="AI Die 的计算核架构" data-core>
               <option value="mini">初代 310 · Mini</option>
