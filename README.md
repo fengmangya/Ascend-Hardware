@@ -49,6 +49,24 @@ Select 型号对照 for the model table. Nearby stars form shifting constellatio
 | NPU 模组 · NPU | AI Die、设备内存与核数 · AI Dies, device memory, and core counts |
 | AI Die · 计算核 | 数据通路、存储规格与计算精度 · Data paths, buffer capacities, and numerical formats |
 
+### 怎样读设备内存容量 · Device memory
+
+NPU 模组图在内存名称下用小灰字标出容量。「每颗」指一个 NPU，「每 AI Die」指一颗 AI Die 独享的本地内存。GB 沿用厂商产品规格，能从字节数或二进制容量核实的数值使用 GiB。图中展示硬件总容量，运行程序时可分配的空间还取决于系统占用。
+
+| NPU | 图中的容量 | 规格来源与适用范围 |
+| --- | --- | --- |
+| 310 | 每颗 8 GiB LPDDR4X | 图中的 Atlas 300I 推理卡有 4 颗 310，每卡共 32 GiB。[华为云硬件说明](https://support.huaweicloud.com/productdesc-ecs/ecs_01_0047.html) |
+| 910A | 每颗 32 GB HBM2 | Atlas 800 训练服务器 9000 和 9010 的配置均为 8 × 32 GB。[Atlas 产品规格，第 10–11 页](https://www.eaiib.agh.edu.pl/wp-content/uploads/2021/02/Atlas-AI-Computing-Solution-Data-.pdf#page=10) |
+| 910B | 910B4 每颗 32 GiB，910B4-1 实机示例每颗 64 GiB。B1、B2、B3 的示例均为每颗 64 GiB | 800I A2 有 32G、64G 两档，800T A2 的文档规格是 64G。下拉菜单分别列出 B4 和 B4-1。[华为 DCMI 文档](https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2DCMI/dcmi_051.html) · [B4 实机](https://ascend.github.io/docs/sources/mooncake/index.html) · [B4-1 实机](https://github.com/Project-HAMi/HAMi/issues/1894) · [设备容量配置](https://github.com/Project-HAMi/ascend-device-plugin/blob/main/ascend-device-configmap.yaml) · [B1 平台配置](https://github.com/hicann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B1.ini) |
+| 910C | 9362、9372、9381、9382、9391、9392 每 AI Die 64 GiB。9363 每 AI Die 32 GiB | 双 Die 模组分别合计 128 GiB、64 GiB。图中的 800T A3 与 800I A3 采用 8 × 128 GB 配置，9363 可在「其他型号」中查看。[CANN 平台配置](https://github.com/hicann/runtime/tree/master/src/platform/platform_config/cann) · [9363 的 560T-64G 机型说明](https://www.hiascend.com/en-sg/document/detail/en/mindstudio/2620/releasenote/MindStudio/26.2.0/release_notes_en.md) · [800T A3](https://e.huawei.com/cn/products/computing/ascend/atlas-800t-a3) · [800I A3](https://e.huawei.com/cn/products/computing/ascend/atlas-800i-a3) |
+| 950PR、950DT | 芯片白皮书按颗列出 PR 的 112 或 128 GB，以及 DT 的 96 或 144 GB | 表 3-1 分别列出容量和核数。图中保留容量档位，选定 Cube 核数后仍能看到芯片系列规格。[昇腾 950 NPU 架构白皮书，表 3-1](https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf#page=14) |
+
+950 的具体装机容量可在 NPU 图卡的机型说明中查看。Atlas 850E 的文档列出每模组 84 或 96 GB，650E 的规格为每模组 96 GB，Atlas 950 SuperPoD 的 1024 颗配置也为每颗 96 GB。基于 Atlas 650 的 G9680PR 是每颗 84 GB 的产品实例。[850E 技术白皮书](https://e.huawei.com/cn/documents/products/computing/3ba3d3784e814e08a7af7af3989edee7) · [650E 产品规格](https://www.hiascend.com/hardware/ai-server/) · [950 SuperPoD 配置](https://support.huaweicloud.com/resmgmt-modelarts/resmgmt-a5_0002.html) · [G9680PR 产品资料](https://www.linkupai.cn/product.html)
+
+910B4-1 的 CANN 平台配置文件列出 32 GiB，公开的 64 GiB 实机有完整的驱动读数。页面选用这台实机作为 64 GiB 示例。核对自己的设备时，运行 `npu-smi info`，查看完整的 `Name` 及同一设备 `HBM-Usage` 的分母。[CANN 平台文件](https://github.com/hicann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B4-1.ini) · [完整实机输出](https://github.com/sgl-project/sglang/issues/16360)
+
+Memory labels distinguish capacity per NPU, per AI Die, and per card. The B4 and B4-1 entries show measured devices. The 950 diagrams show the chip family specifications and identify documented system configurations separately.
+
 ## 本地查看 · Run locally
 
 下载并解压仓库，用浏览器打开 `index.html` 即可。请把 `atlas.js`、`atlas.css` 和 `particles.js` 保留在同一目录。
