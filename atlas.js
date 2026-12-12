@@ -18,40 +18,70 @@
  ['Atlas 650E',2026,'训练、推理','鲲鹏 950',2,'950DT',8,'DDR5'],
  ['Atlas 950 SuperPoD',2026,'分布式训练、推理','鲲鹏 950',256,'950DT',1024,'DDR5',16]
  ];
+ // Keep SKU positions stable for saved diagrams. Sort the menu independently.
  const families={
- '310':{dies:1,mem:'LPDDR4X',capacity:'8 GiB',gen:1,sku:[['310 · 初代',2]]},
- '910A':{dies:1,mem:'HBM2',capacity:'32 GB',gen:1,sku:[['910A · 32 核版',32],['910A · 30 核版',30]]},
- '910B':{dies:1,mem:'HBM',capacity:'64 GiB',gen:2,sku:[['910B4',20,'32 GiB'],['910B3',20],['910B2',24],['910B1',24],['910B4-1',20]]},
- '910C':{dies:2,mem:'HBM',capacity:64,gen:2,sku:[['910C · 9362',40],['910C · 9372',40],['910C · 9381',48],['910C · 9382',48],['910C · 9391',48],['910C · 9392',48],['910C · 9363',40,32]]},
- '950PR':{dies:2,mem:'HBM · HiBL 1.0',capacity:'112 或 128 GB',gen:3,banks:8,sku:[['950PR · 32 Cube',32],['950PR · 28 Cube',28]]},
- '950DT':{dies:2,mem:'HBM · HiZQ 2.0',capacity:'96 或 144 GB',gen:3,banks:4,sku:[['950DT · 36 Cube',36],['950DT · 32 Cube',32],['950DT · 28 Cube',28]]}
+ '310':{dies:1,mem:'LPDDR4X',unit:'GiB',gen:1,sku:[
+   {name:'310',cores:2,size:8,detail:'Atlas 300I'},
+   {name:'310',cores:2,size:4,unit:'GB',detail:'Atlas 200',systems:[],note:'Atlas 200 加速模块'}]},
+ '910A':{dies:1,mem:'HBM2',unit:'GB',gen:1,sku:[
+   {name:'910A',detail:'32 核版',cores:32,size:32},{name:'910A',detail:'30 核版',cores:30,size:32}]},
+ '910B':{dies:1,mem:'HBM',unit:'GiB',gen:2,sku:[
+   {name:'910B4',cores:20,size:32,systems:['Atlas 800I A2']},
+   {name:'910B3',cores:20,size:64,systems:['Atlas 800I A2','Atlas 800T A2']},
+   {name:'910B2',cores:24,size:64,systems:['Atlas 800T A2']},
+   {name:'910B1',cores:24,size:64,systems:['Atlas 800T A2']},
+   {name:'910B4-1',model:'910B4',cores:20,size:64,systems:['Atlas 800I A2'],scope:'实机每颗'}]},
+ '910C':{dies:2,mem:'HBM',unit:'GiB',gen:2,sku:[
+   {name:'910C',detail:'9362',cores:40,size:64},{name:'910C',detail:'9372',cores:40,size:64},
+   {name:'910C',detail:'9381',cores:48,size:64},{name:'910C',detail:'9382',cores:48,size:64},
+   {name:'910C',detail:'9391',cores:48,size:64},{name:'910C',detail:'9392',cores:48,size:64},
+   {name:'910C',detail:'9363',cores:40,size:32,systems:[],note:'A3 · 560T-64G 配置'}]},
+ '950PR':{dies:2,mem:'HBM · HiBL 1.0',unit:'GB',gen:3,banks:8,sku:[
+   {name:'950PR',cores:32,size:128,systems:[],note:'950PR · Server 参考规格'},
+   {name:'950PR',cores:28,size:112,systems:[],note:'Atlas 350 · PCIe 加速卡'},
+   {name:'950PR',cores:28,size:84,systems:['Atlas 650'],note:'Atlas 650 · G9680PR 装机示例'},
+   {name:'950PR',cores:32,size:null,systems:['Atlas 850'],note:'Atlas 850 · 装机容量待核实'}]},
+ '950DT':{dies:2,mem:'HBM · HiZQ 2.0',unit:'GB',gen:3,banks:4,sku:[
+   {name:'950DT',cores:36,size:144,systems:[],note:'950DT · 芯片白皮书完整设计'},
+   {name:'950DT',cores:32,size:96,systems:['Atlas 850E','Atlas 950 SuperPoD']},
+   {name:'950DT',cores:28,size:96,systems:['Atlas 650E']},
+   {name:'950DT',cores:null,size:84,systems:['Atlas 850E'],note:'Atlas 850E · 84 GB 档的核数待核实'}]}
  };
- // An optional third SKU field overrides the family's capacity. A3 capacities are per AI Die.
  function deviceMemory(key,index){
-   const f=families[key],value=f.sku[index][2]??f.capacity;
+   const f=families[key],{size,scope='每颗'}=f.sku[index];
+   if(size===null)return {amount:'容量待核实',caption:'装机容量待核实'};
+   const amount=size+' '+(f.sku[index].unit||f.unit);
    if(key==='910C'){
-     const amount=value+' GiB';
-     return {amount,caption:'每 AI Die '+amount,moduleTotal:'模组合计 '+value*f.dies+' GiB'};
+     return {amount,caption:'每 AI Die '+amount,moduleTotal:'模组合计 '+size*f.dies+' GiB'};
    }
-   const scope=f.gen===3?'芯片白皮书 · 每颗 ':f.sku[index][0]==='910B4-1'?'实机每颗 ':'每颗 ';
-   return {amount:value,caption:scope+value};
+   return {amount,caption:scope+' '+amount};
  }
- const installedMemory={
-   'Atlas 650':'G9680PR 整机示例 · 每颗 84 GB',
-   'Atlas 650E':'650E 整机规格 · 每模组 96 GB',
-   'Atlas 850E':'850E 整机规格 · 每模组 84 或 96 GB',
-   'Atlas 950 SuperPoD':'1024 颗配置示例 · 每颗 96 GB'
- };
  function matchesNpu(product,key,index){
-   const [model,,,,,device]=product;
-   if(device!==key)return false;
-   const [name]=families[key].sku[index];
-   if(model==='Atlas 800T A2')return ['910B3','910B2','910B1'].includes(name);
-   if(model==='Atlas 800I A2')return ['910B4','910B4-1','910B3'].includes(name);
-   // The three illustrated A3 systems use 128 GB modules. 9363 is a separate 64G example.
-   return key!=='910C'||name!=='910C · 9363';
+   const {systems}=families[key].sku[index];
+   return product[5]===key&&(!systems||systems.includes(product[0]));
  }
- const devices=Object.keys(families);
+ const devices=['310','910A','910B','910C','950PR','950DT'];
+ const natural=new Intl.Collator('zh-CN',{numeric:true});
+ const menuOptions=new Map();
+ for(const key of devices){
+   const options=families[key].sku.map((sku,index)=>({...sku,index,model:sku.model||sku.name}));
+   options.sort((a,b)=>natural.compare(a.model,b.model)||
+     (a.size??Infinity)-(b.size??Infinity)||natural.compare(a.detail||'',b.detail||'')||(a.cores||0)-(b.cores||0));
+   const sizes=new Map();
+   for(const {model,size} of options){
+     if(!sizes.has(model))sizes.set(model,new Set());
+     if(size!==null)sizes.get(model).add(size);
+   }
+   for(const option of options){
+     const tiers=[...sizes.get(option.model)],tier=tiers.indexOf(option.size);
+     const amount=deviceMemory(key,option.index).amount+(key==='910C'?'/Die':'');
+     const tierLabel=tiers.length>1&&tier>=0?' · 档 -'+tier:'';
+     const detail=option.detail||((families[key].gen===3&&option.cores)?option.cores+' Cube':'');
+     const model=key==='910C'?option.name+' · '+detail:option.name;
+     option.label=model+tierLabel+' · '+amount+(key!=='910C'&&detail?' · '+detail:'');
+   }
+   menuOptions.set(key,options);
+ }
  const catalog=document.getElementById('catalog');
  const generations=['','初代达芬奇','达芬奇 V2','达芬奇 V3'];
  const rows=catalog.querySelector('tbody');
@@ -106,10 +136,7 @@
    devices.forEach(key=>{
      const group=document.createElement('optgroup');
      group.label='昇腾 '+key;
-     families[key].sku.forEach(([name],i)=>{
-       const detail=key==='910B'?' · '+deviceMemory(key,i).amount:key==='910C'?' · '+deviceMemory(key,i).amount+'/Die':'';
-       group.append(new Option(name+detail,key+'-'+i));
-     });
+     for(const {label,index} of menuOptions.get(key))group.append(new Option(label,key+'-'+index));
      spec.append(group);
    });
    spec.value=family+'-'+version;
@@ -296,7 +323,7 @@
    }
  }
  function single(){
-   const f=families[family],[sku,cc]=f.sku[version],vc=cc*(f.gen===1?1:2),newer=f.gen===3;
+   const f=families[family],sku=f.sku[version],cc=sku.cores,vc=cc*(f.gen===1?1:2),newer=f.gen===3;
    const {caption,moduleTotal}=deviceMemory(family,version);
    const left=2,w=width-4,mid=width/2,compact=width<558;
    const memLabel=family==='310'?'LPDDR4X':newer?f.mem+' × '+f.banks:family==='910A'?'HBM2 × 4 · 高带宽内存':'HBM · 高带宽内存';
@@ -353,26 +380,23 @@
      for(let i=0;i<2;i++){
        const ry=252+66*i,co=i?cube:vec,num=i?cc:vc,k=compact?85:141;
        rect(left+12,ry,w-24,58,mix(co,6),6,mix(co,26));
-       txt(left+24,ry+29,(i?'AIC':'AIV')+(compact?'':i?' 矩阵核':' 向量核')+' × '+num,'b','start');
-       coremarks(left+12+k,ry+6,w-36-k,46,num,co);
+       txt(left+24,ry+29,(i?'AIC':'AIV')+(compact?'':i?' 矩阵核':' 向量核')+(cc?' × '+num:' · 核数待核实'),'b','start');
+       if(cc)coremarks(left+12+k,ry+6,w-36-k,46,num,co);
      }
      h=483;
    }else{
-     memory(left,3,w,memLabel,family==='310'?caption+' · 四颗合计 32 GiB':caption);link(mid,60,mid,82,true);
+     memory(left,3,w,memLabel,family==='310'&&sku.detail==='Atlas 300I'?caption+' · 四颗合计 32 GiB':caption);link(mid,60,mid,82,true);
      frame(left,88,w,242,dev,'AI Die 0',f.gen===1?'耦合式':'分离式');
      calcArea(14,134,width-28,f,cc,vc);h=333;
      if(family==='910A'){link(mid,337,mid,357,true);tag(left,363,w,53,host,'IO Die · Nimbus V3','对外通信');h=419}
    }
    if(isC||family==='910B'){txt(mid,h+13,'计算与存储示意 · 未单列 IO Die','sub');h+=28}
    const refs=products.filter(p=>matchesNpu(p,family,version)).map(p=>p[0].replace('Atlas ','').replace(' SuperPoD',' 超节点'));
-   info=refs.length?(width<405?'关联机型':family+' 系列整机')+' · '+refs.join('、'):'A3 · 560T-64G 配置';
-   if(newer){
-     const machine=products[Number(root.closest('.machine').querySelector('.system select').value)];
-     if(machine?.[5]===family&&installedMemory[machine[0]])info=installedMemory[machine[0]];
-   }
+   info=sku.note||(width<405?'关联机型':family+' 系列整机')+' · '+refs.join('、');
    foot=f.gen===1?'单颗 '+family+' 含 '+cc+' 个耦合式 AI Core':(isC?'单模组':'单颗 NPU')+' · '+f.dies+' 个 AI Die · '+vc+' AIV + '+cc+' AIC';
    if(isC)foot=moduleTotal+' · '+f.dies+' 个 AI Die · '+vc+' AIV + '+cc+' AIC';
-   desc=sku+'。'+info+'。'+foot+'。'+f.mem+'，'+caption+(newer?'，配备两个 IO Die。':family==='910A'?'，配备 Nimbus V3。':'。');
+   if(cc===null)foot='单颗 NPU · '+f.dies+' 个 AI Die · 向量核与矩阵核数量待核实';
+   desc=spec.selectedOptions[0].text+'。'+info+'。'+foot+'。'+f.mem+'，'+caption+(newer?'，配备两个 IO Die。':family==='910A'?'，配备 Nimbus V3。':'。');
    return h;
  }
  const capacities={
@@ -718,7 +742,7 @@
    if(width<565)foot=cpu+' × '+fm(products[product][4])+' · 每颗 CPU 连接本地 '+ram+' 主存';
  }
  function gridNpu(H){
-   const f=families[family],cc=f.sku[version][1],isC=family==='910C',old=f.gen===1;
+   const f=families[family],sku=f.sku[version],cc=sku.cores,isC=family==='910C',old=f.gen===1;
    const {caption,moduleTotal}=deviceMemory(family,version);
    const local=isC&&version===0,is950=f.gen===3,is310=family==='310',io=family==='910A'||is950;
    const gap=width<475?37:55,dies=isC?2:1,w=(width-4-(dies-1)*gap)/dies;
@@ -740,7 +764,7 @@
        if(icon&&!is310)hbm(cx-(is950?89:w<222?42:72),1+mh/2,dev,Math.min(.87,mh/47));
        if(is310)dimm(cx-60,2+mh/2,60,dev);
        txt(tx,2+mh*.29,mem,'b');
-       txt(tx,2+mh*.71,is310?caption+' · 四颗合计 32 GiB':caption,'sub');
+       txt(tx,2+mh*.71,is310&&sku.detail==='Atlas 300I'?caption+' · 四颗合计 32 GiB':caption,'sub');
      }
      link(cx,5+mh,cx,ay-3,true);
      if(is950)txt(cx+10,(ay+mh)/2+1,'内存接口','sub','start');
@@ -756,12 +780,12 @@
        const stacked=w<158||fh<48,unit=stacked?bw:(bw-space)/2,hh=stacked?(fh-space)/2:fh;
        for(let k=0;k<2;k++){
          const sx=ax+(stacked?0:k*(unit+space)),sy=y+(stacked?k*(hh+space):0),co=k?cube:vec,num=cc*(k?1:2)/dies;
-         const name=(k?'AIC':'AIV')+' × '+num;
+         const name=(k?'AIC':'AIV')+(cc?' × '+num:' · 核数待核实');
          if(stacked){box(sx,sy,unit,hh,co,name);continue}
          rect(sx,sy,unit,hh,mix(co,6),5,mix(co,26));
          const detail=hh>78,top=Math.min(30,hh*.3),base=detail?Math.min(28,hh*.24):4;
          txt(sx+unit/2,sy+top*.55,name,'b');
-         coremarks(sx+5,sy+top+2,unit-10,hh-top-base-3,num,co);
+         if(cc)coremarks(sx+5,sy+top+2,unit-10,hh-top-base-3,num,co);
          if(detail)txt(sx+unit/2,sy+hh-base*.52,k?'矩阵核':'向量核','sub');
        }
      }
@@ -780,7 +804,7 @@
      if(is950)txt(width/2,(bottom+H-2-ioH)/2,'D2D','sub');
    }
    if(width>595&&(isC||family==='910B'))foot+=' · 未单列 IO Die';
-   if(width<415&&!old)foot=(isC?moduleTotal+' · ':'')+f.dies+' 个 AI Die · '+cc*2+' AIV + '+cc+' AIC';
+   if(width<415&&!old&&cc)foot=(isC?moduleTotal+' · ':'')+f.dies+' 个 AI Die · '+cc*2+' AIV + '+cc+' AIC';
  }
  function gridCore(H){
    const [ub,l1,ab,c,bt,fp]=capacities[core],older=core==='max'||core==='mini',modern=core==='a5';
@@ -933,7 +957,7 @@
      }
      bridge(left+w,gap,H/2+6,name);
    }else if(layer===1){
-     const f=families[family],total=f.sku[version][1],split=family==='910C',singleDie=split&&version===0;
+     const f=families[family],total=f.sku[version].cores,split=family==='910C',singleDie=split&&version===0;
      const num=split?2:1,gap=split?36:0,w=(width-4-gap)/num;
      for(let i=0;i<num;i++){
        const x=left+i*(w+gap),cx=x+w/2,cc=total/num;
@@ -956,9 +980,9 @@
          const bw=(w-4)/2,h=bottom-yy;
          for(let j=0;j<2;j++){
            const v=j===0,co=v?vec:cube,count=cc*(v?2:1),bx=x+j*(bw+4);
-           const lab=(v?'AIV':'AIC')+' × '+count;
+           const lab=(v?'AIV':'AIC')+(total?' × '+count:' · 核数待核实');
            rect(bx,yy,bw,h,mix(co,8),4,mix(co,33));
-           const marks=h>=41&&bw>=64;
+           const marks=total&&h>=41&&bw>=64;
            txt(bx+bw/2,yy+(marks?11:h/2),lab,bw<76?'s':'b');
            if(marks)coremarks(bx+4,yy+21,bw-8,h-25,count,co);
          }
@@ -1084,13 +1108,17 @@
  function showOptions(field,button){
    if(popup?.button===button){closePicker();return}
    closePicker();
-   const options=[...field.options],matches=options.filter(o=>o.classList.contains('compatible'));
+   const options=[...field.options];
+   if(field.hasAttribute('data-product'))options.sort((a,b)=>{
+     const left=products[Number(a.value)],right=products[Number(b.value)];
+     return left[1]-right[1]||natural.compare(left[0],right[0]);
+   });
+   const matches=options.filter(o=>o.classList.contains('compatible'));
    const other=options.filter(o=>!o.classList.contains('compatible'));
-   if(matches.length)other.sort((a,b)=>Number(b.selected)-Number(a.selected));
    const label=field.getAttribute('aria-label');
    const machineName=field.closest('.machine').querySelector('.system select').selectedOptions[0].text;
    const title=matches.length ? machineName+' · 适配 '+matches.length+' 项' : label;
-   pickerHeading.textContent=title;
+   pickerHeading.textContent=title+(field.hasAttribute('data-variant')?' · 档号按容量递增':'');
    list.setAttribute('aria-label',label);
    list.replaceChildren();
    const items=[];
