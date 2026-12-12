@@ -1,22 +1,22 @@
 /* Each machine owns its four diagrams and shares the product catalog. No framework or network required. */
 (() => {
  'use strict';
- // System, year, use, host CPU, CPU count, NPU family, NPU count, DRAM, compute racks.
+ // System, year, use, host CPU, CPU count, NPU family, NPU count, DRAM, compute racks, illustration.
  const products=[
- ['Atlas 800（3000）',2019,'推理、视频分析','鲲鹏 920',2,'310',32,'DDR4'],
- ['Atlas 800（9000）',2019,'模型训练','鲲鹏 920',4,'910A',8,'DDR4'],
- ['Atlas 800（3010）',2020,'推理、视频分析','Intel Xeon',2,'310',28,'DDR4'],
- ['Atlas 800（9010）',2020,'模型训练','Intel Xeon',2,'910A',8,'DDR4'],
- ['Atlas 800T A2',2023,'训练、模型开发','鲲鹏 920',4,'910B',8,'DDR4'],
- ['Atlas 800I A2',2024,'大模型推理','鲲鹏 920',4,'910B',8,'DDR4'],
- ['Atlas 800T A3',2025,'预训练、后训练','鲲鹏 920',4,'910C',8,'DDR5'],
- ['Atlas 800I A3',2025,'大模型推理','鲲鹏 920',4,'910C',8,'DDR5'],
- ['Atlas 900 A3 SuperPoD',2025,'分布式训练、推理','鲲鹏 920',192,'910C',384,'DDR5',12],
- ['Atlas 850',2025,'后训练、预填充','鲲鹏 950',2,'950PR',8,'DDR5'],
- ['Atlas 850E',2026,'训练、推理解码','鲲鹏 950',2,'950DT',8,'DDR5'],
- ['Atlas 650',2026,'训练、推理','鲲鹏 950',2,'950PR',8,'DDR5'],
- ['Atlas 650E',2026,'训练、推理','鲲鹏 950',2,'950DT',8,'DDR5'],
- ['Atlas 950 SuperPoD',2026,'分布式训练、推理','鲲鹏 950',256,'950DT',1024,'DDR5',16]
+ ['Atlas 800（3000）',2019,'推理、视频分析','鲲鹏 920',2,'310',32,'DDR4',0,'800-3000'],
+ ['Atlas 800（9000）',2019,'模型训练','鲲鹏 920',4,'910A',8,'DDR4',0,'800-9000'],
+ ['Atlas 800（3010）',2020,'推理、视频分析','Intel Xeon',2,'310',28,'DDR4',0,'800-3000'],
+ ['Atlas 800（9010）',2020,'模型训练','Intel Xeon',2,'910A',8,'DDR4',0,'800-9000'],
+ ['Atlas 800T A2',2023,'训练、模型开发','鲲鹏 920',4,'910B',8,'DDR4',0,'800-a2'],
+ ['Atlas 800I A2',2024,'大模型推理','鲲鹏 920',4,'910B',8,'DDR4',0,'800-a2'],
+ ['Atlas 800T A3',2025,'预训练、后训练','鲲鹏 920',4,'910C',8,'DDR5',0,'800-a3'],
+ ['Atlas 800I A3',2025,'大模型推理','鲲鹏 920',4,'910C',8,'DDR5',0,'800-a3'],
+ ['Atlas 900 A3 SuperPoD',2025,'分布式训练、推理','鲲鹏 920',192,'910C',384,'DDR5',12,'900pod'],
+ ['Atlas 850',2025,'后训练、预填充','鲲鹏 950',2,'950PR',8,'DDR5',0,'14u'],
+ ['Atlas 850E',2026,'训练、推理解码','鲲鹏 950',2,'950DT',8,'DDR5',0,'14u'],
+ ['Atlas 650',2026,'训练、推理','鲲鹏 950',2,'950PR',8,'DDR5',0,'14u'],
+ ['Atlas 650E',2026,'训练、推理','鲲鹏 950',2,'950DT',8,'DDR5',0,'14u'],
+ ['Atlas 950 SuperPoD',2026,'分布式训练、推理','鲲鹏 950',256,'950DT',1024,'DDR5',16,'950pod']
  ];
  // Keep SKU positions stable for saved diagrams. Sort the menu independently.
  const families={
@@ -1327,7 +1327,7 @@
    cancelAnimationFrame(state.frame);
    state.canvas.remove();state.defs.remove();
    for(const panel of node.querySelectorAll('.plate')){
-     panel.style.removeProperty('filter');panel.style.removeProperty('--presence');
+     panel.style.removeProperty('filter');panel.parentElement.style.removeProperty('--presence');
    }
    node.style.removeProperty('--fork');node.style.removeProperty('--link');
    delete node.dataset.reveal;
@@ -1373,7 +1373,7 @@
          const t=(elapsed-delay)/duration;
          if(t<0)continue;
          if(transfer){
-           panel.style.setProperty('--presence',ease(t/.48));
+           panel.parentElement.style.setProperty('--presence',ease(t/.48));
            transfer.setAttribute('intercept',String((t-1)*4.6+.5));
          }
          if(t<=1)drift(ctx,grains,t);
@@ -1445,7 +1445,11 @@
        views[panels.indexOf(changed.closest('.plate'))].refresh();
      }else{
        choices.forEach(draw=>draw());
-       node.setAttribute('aria-label',system.selectedOptions[0].text);
+       const product=products[Number(system.value)];
+       node.setAttribute('aria-label',product[0]);
+       const photo=node.querySelector('[data-layer="system"] .photo-slot img');
+       photo.src='./art/'+product[9]+'.webp';
+       photo.alt=product[0]+' 整机外观概念图';
        views.forEach(v=>v.refresh());
      }
    }

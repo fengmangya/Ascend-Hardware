@@ -49,6 +49,21 @@ button:focus-visible,a:focus-visible,.choice:focus-visible {outline:2px solid va
 nav,footer,.branch {display:none;}
 main {display:grid;min-width:0;min-height:0;padding:0 var(--edge) clamp(18px,3.6vh,60px);gap:var(--between,20px);}
 .machine {display:grid;gap:var(--gap);min-width:0;min-height:0;position:relative;}
+.hardware-pair {
+  --photo-width:clamp(45px,5.9vw,126px);
+  --photo-gap:clamp(7px,.65vw,13px);
+  display:grid;grid-template-columns:var(--photo-width) minmax(0,1fr);
+  column-gap:var(--photo-gap);min-width:0;min-height:0;
+}
+.photo-slot {position:relative;align-self:center;min-width:0;min-height:0;margin:0;line-height:0;}
+.photo-slot img {
+  display:block;width:100%;height:auto;max-height:100%;object-fit:contain;
+  filter:drop-shadow(0 0 1px rgb(255 255 255 / 32%)) drop-shadow(0 2px 10px rgb(200 220 232 / 12%));
+}
+.photo-slot::after {
+  content:"";position:absolute;left:100%;top:50%;width:var(--photo-gap);
+  border-top:1px solid rgb(155 166 166 / 65%);
+}
 /* Avoid flashing empty cards while the diagram script downloads. */
 .machine:not(:has(.atl-stage)) {visibility:hidden;}
 .row-tools {display:none;}
@@ -97,6 +112,8 @@ tbody tr:last-child td {border-bottom:none;}
 body[data-focus] main {max-width:1120px;margin:auto;}
 body[data-focus] .machine:not(.has-expanded) {display:none;}
 body[data-focus] .plate:not(.expanded) {display:none;}
+body[data-focus] .hardware-pair {display:contents;}
+body[data-focus] .photo-slot {display:none;}
 body[data-focus] .atl-head {position:sticky;top:0;padding:7px 0;background:var(--background);z-index:1;}
 body[data-focus] .atl-head [data-meta] {order:5;width:100%;margin:0;}
 body[data-focus] .zoom {margin-left:auto;}
@@ -186,10 +203,10 @@ body[data-focus] .plate {padding:16px;}
     grid-template-rows:repeat(4,minmax(0,1fr));
     column-gap:0;
   }
-  body:not([data-focus]) .system {grid-area:system;}
-  body:not([data-focus]) .cpu {grid-area:cpu;}
-  body:not([data-focus]) .npu {grid-area:npu;}
-  body:not([data-focus]) .core {grid-area:core;}
+  .hardware-pair[data-layer="system"] {grid-area:system;}
+  .hardware-pair[data-layer="cpu"] {grid-area:cpu;}
+  .hardware-pair[data-layer="npu"] {grid-area:npu;}
+  .hardware-pair[data-layer="core"] {grid-area:core;}
   body:not([data-focus]) .branch {
     display:block;position:relative;--half:calc(var(--gap) / 2);
     color:color-mix(in srgb,var(--green) 72%,var(--subtle));
@@ -227,6 +244,7 @@ body[data-focus] .plate {padding:16px;}
 }
 @media(min-width:740px) and (max-width:980px) and (min-height:540px) {
   :root {--edge:14px;}
+  .hardware-pair {--photo-width:clamp(36px,4.8vw,47px);--photo-gap:5px;}
   .plate:not(.expanded) {padding-inline:6px;}
 }
 @media(min-width:640px) and (min-height:540px) and (max-height:615px) {
@@ -360,7 +378,7 @@ html:has(#catalog[open]) {overflow:hidden;}
 }
 .plate .atl-head {min-width:0;}
 /* Only the opening owns these layers. The steady-state diagrams have no filter. */
-.machine[data-reveal=enter] .plate {opacity:var(--presence,0);}
+.machine[data-reveal=enter] :is(.plate,.photo-slot) {opacity:var(--presence,0);}
 .machine[data-reveal=enter] :is(.host-branch,.device-branch),
 body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0);}
 .machine[data-reveal=enter] .die-branch {opacity:var(--link,0);}
@@ -369,7 +387,7 @@ body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0
   inset:0;display:block;width:100%;height:100%;
 }
 @media (prefers-reduced-motion:reduce) {
-  .machine[data-reveal] .plate,.machine[data-reveal] .branch {opacity:1!important;filter:none!important;}
+  .machine[data-reveal] :is(.plate,.photo-slot,.branch) {opacity:1!important;filter:none!important;}
   .machine .motes {display:none;}
 }
 .plate .zoom:hover {--page:#fff;}
@@ -505,6 +523,7 @@ body[data-many]:not([data-focus]) .row-tools {
   body[data-many]:not([data-focus]) {--between:clamp(12px,2.4vh,30px);}
   body[data-many]:not([data-focus]) main {padding-bottom:clamp(10px,2vh,25px);}
   body[data-many]:not([data-focus]) .machine {--gap:clamp(5px,.88vh,11px);}
+  body[data-many] .hardware-pair {--photo-width:clamp(34px,4.3vw,90px);--photo-gap:5px;}
   body[data-many]:not([data-focus]) .machine+.machine:after {
     content:"";position:absolute;right:0;left:0;top:calc(var(--between)/-2);height:1px;
     background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 36%,transparent) 12% 88%,transparent);
@@ -552,6 +571,8 @@ body[data-many]:not([data-focus]) .row-tools {
 @media(max-width:639px),(max-height:539px){
   body[data-many]:not([data-focus]) .row-tools {position:static;}
   .machine {scroll-margin-top:12px;}
+  .hardware-pair {--photo-width:clamp(36px,13vw,85px);--photo-gap:7px;}
+  .photo-slot {align-self:start;top:12px;}
   .plate .field {min-width:0;}
   .plate .field .choice {max-width:100%;}
 }

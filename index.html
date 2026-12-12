@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="交互式昇腾硬件图鉴。从 2019 年的 Atlas 800（3000）到 2026 年的 Atlas 950 SuperPoD，分层查看整机框架、CPU 与主存、NPU 模组和 AI Die 内的数据通路。">
   <title>昇腾硬件图鉴 · Ascend-Hardware</title>
-  <link rel="stylesheet" href="./atlas.css?v=13">
-  <script defer src="./atlas.js?v=14"></script>
+  <link rel="stylesheet" href="./atlas.css?v=14">
+  <script defer src="./atlas.js?v=15"></script>
   <script defer src="./particles.js?v=10"></script>
 </head>
 <body>
@@ -76,49 +76,61 @@
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
       </button>
     </div>
-    <section class="plate system" id="system" aria-labelledby="system-title">
-      <div class="atl-head">
-        <h2 id="system-title">整机框架</h2>
-        <div class="field"><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></div>
-        <span data-meta class="text-small text-muted"></span>
-      </div>
-    </section>
-    <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
-      <div class="atl-head">
-        <h2 id="cpu-title">CPU 与主存</h2>
-        <div class="field"><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></div>
-        <span data-meta class="text-small text-muted"></span>
-      </div>
-    </section>
-    <section class="plate npu" id="npu" aria-labelledby="npu-title">
-      <div class="atl-head">
-        <h2 id="npu-title">NPU 模组</h2>
-        <div class="field"><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></div>
-        <span data-meta class="text-small text-muted"></span>
-      </div>
-    </section>
-    <section class="plate core" id="core" aria-labelledby="core-title">
-      <div class="atl-head">
-        <h2 id="core-title">AI Die<span> · 计算核与数据通路</span></h2>
-        <div class="field"><span>计算核</span>
-          <select id="core-model" aria-label="AI Die 的计算核架构" data-core>
-            <option value="mini">初代 310 · Mini</option>
-            <option value="max">初代 910 · Max</option>
-            <option value="a2" selected>910B / 910C · 2201</option>
-            <option value="a5">950PR / 950DT · 3510</option>
-          </select>
+    <div class="hardware-pair" data-layer="system">
+      <figure class="photo-slot"><img alt=""></figure>
+      <section class="plate system" id="system" aria-labelledby="system-title">
+        <div class="atl-head">
+          <h2 id="system-title">整机框架</h2>
+          <div class="field"><span>产品型号</span><select id="system-model" aria-label="整机型号" data-product></select></div>
+          <span data-meta class="text-small text-muted"></span>
         </div>
-        <div class="field"><span>查阅</span>
-          <select id="core-topic" aria-label="AI Die 查阅内容" data-topic>
-            <option value="diagram">核内结构</option>
-            <option value="paths">数据通路</option>
-            <option value="storage">存储规格</option>
-            <option value="units">计算与精度</option>
-          </select>
+      </section>
+    </div>
+    <div class="hardware-pair" data-layer="cpu">
+      <figure class="photo-slot"><img src="./art/cpu.webp" alt="CPU 封装概念图，俯视"></figure>
+      <section class="plate cpu" id="cpu" aria-labelledby="cpu-title">
+        <div class="atl-head">
+          <h2 id="cpu-title">CPU 与主存</h2>
+          <div class="field"><span>产品型号</span><select id="cpu-model" aria-label="CPU 所在机型" data-product></select></div>
+          <span data-meta class="text-small text-muted"></span>
         </div>
-        <span data-meta class="text-small text-muted"></span>
-      </div>
-    </section>
+      </section>
+    </div>
+    <div class="hardware-pair" data-layer="npu">
+      <figure class="photo-slot"><img src="./art/npu.webp" alt="昇腾 NPU 模组概念图，俯视"></figure>
+      <section class="plate npu" id="npu" aria-labelledby="npu-title">
+        <div class="atl-head">
+          <h2 id="npu-title">NPU 模组</h2>
+          <div class="field"><span>规格示例</span><select id="npu-model" aria-label="NPU 规格示例" data-variant></select></div>
+          <span data-meta class="text-small text-muted"></span>
+        </div>
+      </section>
+    </div>
+    <div class="hardware-pair" data-layer="core">
+      <figure class="photo-slot"><img src="./art/die.webp" alt="AI Die 裸片概念图，俯视"></figure>
+      <section class="plate core" id="core" aria-labelledby="core-title">
+        <div class="atl-head">
+          <h2 id="core-title">AI Die<span> · 计算核与数据通路</span></h2>
+          <div class="field"><span>计算核</span>
+            <select id="core-model" aria-label="AI Die 的计算核架构" data-core>
+              <option value="mini">初代 310 · Mini</option>
+              <option value="max">初代 910 · Max</option>
+              <option value="a2" selected>910B / 910C · 2201</option>
+              <option value="a5">950PR / 950DT · 3510</option>
+            </select>
+          </div>
+          <div class="field"><span>查阅</span>
+            <select id="core-topic" aria-label="AI Die 查阅内容" data-topic>
+              <option value="diagram">核内结构</option>
+              <option value="paths">数据通路</option>
+              <option value="storage">存储规格</option>
+              <option value="units">计算与精度</option>
+            </select>
+          </div>
+          <span data-meta class="text-small text-muted"></span>
+        </div>
+      </section>
+    </div>
     <span aria-hidden="true" class="branch host-branch" title="展开主机侧，查看 CPU 与主存"></span>
     <span aria-hidden="true" class="branch device-branch" title="展开设备侧，查看 NPU 模组"></span>
     <span aria-hidden="true" class="branch die-branch" title="展开 AI Die，查看核内结构"></span>
