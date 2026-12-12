@@ -393,6 +393,36 @@ body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0
 .plate .zoom:hover {--page:#fff;}
 .plate .zoom[aria-expanded=true] {color:var(--foreground);}
 .plate .atl-reference th {background:color-mix(in srgb,var(--background) 85%,#fff);}
+.hardware-pair :is(.plate,.photo-slot) {cursor:pointer;}
+.hardware-pair .plate :is(td,th) {cursor:text;}
+.hardware-pair .plate .atl-head h2>.trace-toggle {
+  display:inline;padding:0;border:0;border-radius:2px;min-height:0;
+  color:inherit;background:transparent;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;
+}
+.trace-toggle:hover {text-decoration:underline;text-underline-offset:.18em;}
+/* Only unselected surfaces change palette. The first chip or die on each active
+   path continues to inherit the original SVG colors, even inside a gray panel. */
+.machine[data-trace] .plate:not(.trace-selected) {
+  --background:#d2d2d2;--edge-color:#aaa;
+  --pin-color:#aaa;--rim-color:#929292;--mark-color:#747474;
+}
+.machine[data-trace] .plate:not(.trace-selected) :is(.atl-head,.atl-foot,.atl-reference),
+.machine[data-trace] .hardware-pair:not(:has(.trace-selected))>.photo-slot,
+.machine[data-trace] .branch,.machine[data-trace]::before {filter:grayscale(1);}
+.machine[data-trace] .plate:not(.trace-selected) .atl-fig > :not([data-trace-part]),
+.machine[data-trace]:not([data-trace~="cpu"]) .plate:not(.trace-selected) [data-trace-part="cpu"],
+.machine[data-trace]:not([data-trace~="npu"],[data-trace~="core"]) .plate:not(.trace-selected) [data-trace-part="npu"],
+.machine[data-trace]:not([data-trace~="core"]) .plate:not(.trace-selected) [data-trace-part="die"] {
+  --host:#9b9b9b;--dev:#9b9b9b;--vec:#9b9b9b;--cube:#9b9b9b;
+  --background:#dadada;--die-surface:#d5d5d5;--foreground:#404040;
+  --trace:#777;--wire:#a5a5a5;--muted-foreground:#515151;
+}
+@media(forced-colors:active) {
+  .plate.trace-selected,
+  .machine[data-trace~="cpu"] [data-trace-part="cpu"],
+  .machine:is([data-trace~="npu"],[data-trace~="core"]) [data-trace-part="npu"],
+  .machine[data-trace~="core"] [data-trace-part="die"] {outline:2px solid Highlight;}
+}
 .brand {filter:drop-shadow(0 0 7px #8bbcff30);}
 header>span,footer {color:#afc2dc;}
 header h1 {text-shadow:0 1px 16px #7fb8ff24;}

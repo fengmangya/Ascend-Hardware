@@ -165,12 +165,23 @@
    rect(x,y,w,h,fill,5,mix(col,mode?38:26));
    txt(x+w/2,y+h/2-(detail?9:0),name,'b');if(detail)txt(x+w/2,y+h/2+10,detail,'sub');
  }
- function chip(x,y,w,h,c,label){
+ // Keep each selectable component's original drawing together for static focus.
+ const finishUnmarked=()=>{};
+ const closePart=()=>{body+='</g>'};
+ function tracePart(kind,first){
+   if(!kind||(!first&&kind==='die'))return finishUnmarked;
+   const pick=kind==='die'?'':' data-trace-pick="'+kind+'"';
+   body+='<g'+pick+(first?' data-trace-part="'+kind+'"':'')+'>';
+   return closePart;
+ }
+ function chip(x,y,w,h,c,label,kind,first=false){
+   const finish=tracePart(kind,first);
    for(let off=9;off<w-6;off+=7){rule(x+off,y-2,x+off,y+1,mix(c,49),1.4);rule(x+off,y+h-1,x+off,y+h+2,mix(c,49),1.4)}
    for(let off=8;off<h-5;off+=7){rule(x-2,y+off,x+1,y+off,mix(c,49),1.4);rule(x+w-1,y+off,x+w+2,y+off,mix(c,49),1.4)}
    rect(x,y,w,h,mix(c,11),4,mix(c,45));
    rect(x+5,y+5,w-10,h-10,mix(c,6),2,mix(c,25));
    dot(x+4,y+4,1.1,mix(c,75));txt(x+w/2,y+h/2,label,w<60?'s':'b');
+   finish();
  }
  function dimm(cx,cy,w,c){
    const x=cx-w/2,y=cy-10;
@@ -217,7 +228,7 @@
      if(racks){
        const gx=Math.min(150,w-32),gy=small&&hostSide?28:58,ac=(a+b)/2;
        for(let z=2;z>0;z--)rect(mid-gx/2+4*z-4,ac-gy/2-4*z+4,gx,gy,mix(col,7),4,mix(col,44));
-       chip(mid-gx/2-4,ac-gy/2+4,gx,gy,col,hostSide?'CPU × '+fm(ncpu):'NPU × '+fm(n));
+       chip(mid-gx/2-4,ac-gy/2+4,gx,gy,col,hostSide?'CPU 0':'NPU 0',hostSide?'cpu':'npu',true);
      } else {
        const nx=hostSide?(small?count:2):4,ny=Math.ceil(count/nx),xgap=10,ygap=12;
        const cw=Math.min(hostSide?91:88,(w-28-xgap*(nx-1))/nx),ch=Math.min(49,(b-a-ygap*(ny-1))/ny);
@@ -225,7 +236,7 @@
        for(let i=0;i<count;i++){
          const r=Math.floor(i/nx),c=i%nx;
          const ox=mid-(cw*nx+(nx-1)*xgap)/2;
-         chip(ox+c*(cw+xgap),oy+r*(ch+ygap),cw,ch,col,(hostSide?'CPU':unit)+' '+i);
+         chip(ox+c*(cw+xgap),oy+r*(ch+ygap),cw,ch,col,(hostSide?'CPU':unit)+' '+i,hostSide?'cpu':'npu',i===0);
        }
      }
      let bus=hostSide?(cpu==='鲲鹏 950'?'鲲鹏 950 平台':cpu==='Intel Xeon'?'双路主机':racks?'节点内 CPU 互联':'CPU 间 HCCS 互联'):
@@ -336,10 +347,12 @@
        txt(cx,39,'本地 HBM','b');
        txt(cx,58,caption,'sub');
        link(cx,80,cx,105,true);
+       const finish=tracePart('die',i===0);
        frame(x,112,span,195,dev,'AI Die '+i);
        tag(x+7,151,span-14,44,dev,'L2 Cache',is9362?'168 MiB':'');
        tag(x+7,201,span-14,43,vec,'AIV × '+vc/2);
        tag(x+7,254,span-14,42,cube,'AIC × '+cc/2);
+       finish();
      }
      link(span+8,211,width-span-8,211,true);txt(mid,194,'SIO','sub');h=310;
    }else if(isC){
@@ -348,8 +361,10 @@
        const x=i?width-2-span:2;
        memory(x,3,span,'AI Die '+i+' 本地 HBM',caption);
        link(x+span/2,60,x+span/2,83,true);
+       const finish=tracePart('die',i===0);
        frame(x,89,span,230,dev,'AI Die '+i,'单个 AI Die 核数');
        calcArea(x+10,134,span-20,f,cc/2,vc/2,is9362?'168 MiB':'');
+       finish();
      }
      link(span+10,200,width-span-10,200,true);txt(mid,183,'SIO','b');h=322;
    }else if(newer){
@@ -362,7 +377,9 @@
      for(let i=0;i<2;i++){
        const x=left+12+i*(sw+50),cx=x+sw/2;
        link(cx,87,cx,113,true);
+       const finish=tracePart('die',i===0);
        tag(x,162,sw,34,dev,'AI Die '+i,'',0,dieSurface);
+       finish();
        link(cx,396,cx,420,true);
        tag(left+i*(w+12)/2,426,(w-12)/2,54,host,'IO Die '+i,compact?'对外通信':'灵衢互联 · PCIe');
      }
@@ -378,8 +395,10 @@
      h=483;
    }else{
      memory(left,3,w,memLabel,family==='310'&&sku.detail==='Atlas 300I'?caption+' · 四颗合计 32 GiB':caption);link(mid,60,mid,82,true);
+     const finish=tracePart('die',true);
      frame(left,88,w,242,dev,'AI Die 0',f.gen===1?'耦合式':'分离式');
      calcArea(14,134,width-28,f,cc,vc);h=333;
+     finish();
      if(family==='910A'){link(mid,337,mid,357,true);tag(left,363,w,53,host,'IO Die · Nimbus V3','对外通信');h=419}
    }
    if(isC||family==='910B'){txt(mid,h+13,'计算与存储示意 · 未单列 IO Die','sub');h+=28}
@@ -662,6 +681,13 @@
    txt(x+w/2,y+h/2-offset,name,'b');
    if(detail)txt(x+w/2,y+h/2+offset,detail,'sub');
  }
+ // Use individual die labels when the diagram shows combined compute totals.
+ function dieLabel(x,y,w,h,i){
+   const finish=tracePart('die',i===0);
+   rect(x,y,w,h,dieSurface,3,mix(dev,44));
+   txt(x+w/2,y+h/2,'AI Die '+i,'s');
+   finish();
+ }
  function gridSystem(H){
    const [,year,use,cpu,ncpu,key,n,,racks]=products[product];
    const a3=key==='910C',mini=key==='310',newer=families[key].gen===3;
@@ -682,14 +708,14 @@
      if(racks){
        const cw=Math.min(160,w-27),ch=Math.max(20,Math.min(58,y1-y0-10));
        for(let j=2;j>0;j--)rect(cx-cw/2+4*j-4,yc-ch/2+3-3*j,cw,ch,mix(col,8),4,mix(col,46));
-       chip(cx-cw/2-4,yc-ch/2+3,cw,ch,col,isHost?'CPU × '+fm(ncpu):'NPU × '+fm(n));
+       chip(cx-cw/2-4,yc-ch/2+3,cw,ch,col,isHost?'CPU 0':'NPU 0',isHost?'cpu':'npu',true);
      }else{
        const cols=isHost?2:4,rows=Math.ceil(count/cols),gx=tight?6:10,gy=h<180?7:11;
        const cw=Math.min(112,(w-(tight?14:24)-(cols-1)*gx)/cols),ch=Math.min(68,(y1-y0-(rows-1)*gy)/rows);
        for(let i=0;i<count;i++){
          const xx=cx-(cols*(cw+gx)-gx)/2+i%cols*(cw+gx);
          const yy=yc-(rows*(ch+gy)-gy)/2+Math.floor(i/cols)*(ch+gy);
-         chip(xx,yy,cw,ch,col,cw<47?String(i):label+' '+i);
+         chip(xx,yy,cw,ch,col,cw<47?String(i):label+' '+i,isHost?'cpu':'npu',i===0);
        }
      }
      let note=isHost?(cpu==='鲲鹏 950'?'鲲鹏 950 平台':cpu==='Intel Xeon'?'双路主机':racks?'节点内 CPU 互联':'CPU 间 HCCS 互联'):
@@ -760,7 +786,11 @@
      }
      link(cx,5+mh,cx,ay-3,true);
      if(is950)txt(cx+10,(ay+mh)/2+1,'内存接口','sub','start');
-     const cap=band(x,ay,w,h,dev,is950?'AI Die × 2':'AI Die '+i,w<200?'':isC?'单个 AI Die 核数':is950?'两个 AI Die 合计':old?'耦合式':'分离式');
+     const finish=tracePart(is950?null:'die',i===0);
+     const cap=band(x,ay,w,h,dev,is950?'':'AI Die '+i,w<200?'':isC?'单个 AI Die 核数':is950?'两个 AI Die 合计':old?'耦合式':'分离式');
+     if(is950){
+       for(let j=0;j<2;j++)dieLabel(x+6+j*63,ay+2,59,cap-ay-4,j);
+     }
      const space=Math.min(10,Math.max(4,h*.037)),y1=cap+space,cacheH=Math.max(local?30:21,Math.min(local?48:37,(h-35)*.24));
      box(ax,y1,bw,cacheH,dev,local||w<190?'L2 Cache':is950?'L2 Cache · 统一访问':'L2 Cache · 共享 SRAM',local?'168 MiB':'');
      const y=y1+cacheH+space,fh=bottom-space-y;
@@ -781,6 +811,7 @@
          if(detail)txt(sx+unit/2,sy+hh-base*.52,k?'矩阵核':'向量核','sub');
        }
      }
+     finish();
    }
    if(isC){
      const y=ay+h*.53;
@@ -913,7 +944,7 @@
      for(const isHost of [true,false]){
        const co=isHost?host:dev,x=isHost?left:left+w+sep,cx=x+w/2;
        const label=isHost?cpu+' × '+fm(ncpu):'昇腾 '+key+' × '+fm(n);
-       const count=isHost?ncpu:n;
+       const kind=isHost?'cpu':'npu',count=isHost?ncpu:key==='310'?n/4:n;
        rect(x,ty,w,h,mix(co,7),6,mix(co,36));
        const unit=isHost?'Host':'Device';
        const desc=isHost?hostNote:fm(n*f.dies)+' 个 AI Die';
@@ -926,11 +957,20 @@
          for(let i=0;i<columns;i++){
            const xx=cx-(columns*(cw+gap)-gap)/2+i*(cw+gap);
            const yy=(y0+y1-ch)/2;
+           const finish=tracePart(kind,i===0);
            rect(xx,yy,cw,ch,mix(co,22),3,mix(co,56));
            if(cw>14&&ch>=18&&count<=8)txt(xx+cw/2,yy+ch/2,i,'s');
+           finish();
          }
+         txt(cx,bottom-11,desc,'sub');
+       }else{
+         const y=ty+h*.73,bx=x+4;
+         const finish=tracePart(kind,true);
+         rect(bx,y-7,16,14,mix(co,22),2,mix(co,56));
+         txt(bx+8,y,'0','s');
+         finish();
+         txt(cx+9,y,desc,'sub');
        }
-       txt(cx,bottom-(normal?11:h*.26),desc,'sub');
      }
      bridge(left+w,sep,H/2+6,f.gen===3?'灵衢':key==='910C'?'主机':'PCIe');
    }else if(layer===3){
@@ -954,7 +994,6 @@
      for(let i=0;i<num;i++){
        const x=left+i*(w+gap),cx=x+w/2,cc=total/num;
        const {caption}=deviceMemory(family,version);
-       const name=split?'AI Die '+i:'AI Die × '+f.dies;
        const withIO=family==='910A'||f.gen===3;
        const desc=withIO?' · IO Die × '+f.dies:'';
        const top=ty+Math.min(Math.max(28,H*.40),40);
@@ -963,7 +1002,11 @@
        const yy=sub?top+Math.min(29,H*.27):top;
        rect(x,ty,w,bottom-ty,dieSurface,5);
        const mem=split?'HBM':f.mem;
-       txt(cx,ty+(top-ty)*.26,name+' · '+mem+(sub?'':desc),skinny||w<168?'s':'b');
+       const nLabels=f.gen===3?2:1,labelW=Math.min(58,w*(split ? .42 : .20)),pad=3;
+       const labelsW=nLabels*(labelW+pad),textX=x+labelsW+(w-labelsW)/2;
+       const labelH=Math.min(19,(top-ty)/2);
+       for(let j=0;j<nLabels;j++)dieLabel(x+pad+j*(labelW+pad),ty+1,labelW,labelH,i+j);
+       txt(textX,ty+(top-ty)*.26,mem+(sub?'':desc),skinny||w<168?'s':'b');
        txt(cx,ty+(top-ty)*.74,caption,'sub');
        if(sub)word(x,top,w,yy-top-3,cache+desc,dev);
        if(f.gen===1){
@@ -1334,7 +1377,7 @@
  }
  function reveal(node,phase){
    settle(node);
-   if(quiet.matches||document.hidden||catalog.open||document.body.hasAttribute('data-focus'))return;
+   if(node.hasAttribute('data-trace')||quiet.matches||document.hidden||catalog.open||document.body.hasAttribute('data-focus'))return;
    const subtle=phase==='change',canvas=document.createElement('canvas');
    const ctx=canvas.getContext('2d');
    if(!ctx)return;
@@ -1401,12 +1444,34 @@
  function setIfKnown(field,value){
    if([...field.options].some(o=>o.value===value))field.value=value;
  }
+ function bindLayerHighlights(node){
+   const layers=new Set();
+   node.addEventListener('click',event=>{
+     const pair=event.target.closest('.hardware-pair');
+     if(!pair||event.target.closest('.field,.zoom,a,input,select,textarea'))return;
+     const selection=window.getSelection();
+     if(!event.target.closest('.trace-toggle,.photo-slot')&&selection&&!selection.isCollapsed&&
+        pair.contains(selection.anchorNode))return;
+
+     const layer=event.target.closest('[data-trace-pick]')?.dataset.tracePick||pair.dataset.layer;
+     const target=node.querySelector('[data-layer="'+layer+'"]');
+     const active=!layers.has(layer);
+     if(active)layers.add(layer);
+     else layers.delete(layer);
+     target.querySelector('.plate').classList.toggle('trace-selected',active);
+     target.querySelector('.trace-toggle').setAttribute('aria-pressed',String(active));
+     // Overlapping paths share the same upstream chip until both are switched off.
+     if(layers.size)node.dataset.trace=[...layers].join(' ');
+     else delete node.dataset.trace;
+   });
+ }
  function addMachine(saved){
    if(machines.length===maxMachines)return;
    closePicker();
    const node=machines.length?template.cloneNode(true):main.querySelector('.machine');
    if(machines.length)main.append(node);
    const panels=[...node.querySelectorAll('.plate')];
+   bindLayerHighlights(node);
    node.addEventListener('pointerdown',()=>settle(node),{capture:true});
    node.addEventListener('focusin',()=>settle(node));
    const views=panels.map(panel=>{

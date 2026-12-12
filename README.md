@@ -28,6 +28,8 @@ Years refer to the configurations shown. V2 and V3 are shorthand for the second 
 
 每个结构框左侧都有一张外观概念图。整机图随型号切换，采用右前上方视角。CPU、NPU 和 AI Die 各用一张通用俯视图，分别以紫色、绿色和淡绿色标识。
 
+点结构框、标题或左侧概念图，可以只保留该层及其上级实例的原色，同一台整机的其余部分变为灰色。点 CPU 会保留 CPU 整框和整机中的第一颗 CPU。点 AI Die 会保留 AI Die 整框、模组中的第一颗 AI Die，以及整机中的第一个 NPU 模组或加速卡。可同时选中多层，再点同一层可取消；取消最后一层时恢复全彩。各台对比机独立。
+
 宽屏上，四张等大的图从左向右依次显现。从左侧白色的整机框架开始，向右上看淡紫色的 CPU 与主存，向右下看薄荷绿的 NPU 模组。沿着 NPU 向右看，浅一档的绿色标出 AI Die 内的计算核和数据通路。随时可以点击图卡跳过开场动画。
 
 - **选择整机**后，CPU 与主存、NPU 模组和 AI Die 会同步切换。若有多个适配项，默认选第一项。下拉菜单中浅橙色表示适配，深橙色和勾号表示当前选择。
@@ -37,6 +39,8 @@ Years refer to the configurations shown. V2 and V3 are shorthand for the second 
 点击「型号对照」查看全部机型。背景中的星点缓慢漂移，相邻星点之间的折线随距离变化。把鼠标移到图卡外的空白处，附近的星点会绕过指针，沿弧线飞开。点击「粒子」可以关闭效果。系统开启减少动态效果时，粒子默认关闭。
 
 A concept illustration sits to the left of each diagram. Selecting a system updates its front-right view. The CPU, NPU, and AI Die each have a shared top-down illustration in purple, green, and pale green respectively.
+
+Click a diagram, its heading, or its illustration to keep the selected hardware in color. The rest of that machine turns gray. Selecting AI Die keeps the AI Die diagram, the first die in the module, and the first NPU module or accelerator card in the system in color. Select multiple layers to combine their paths. Click a layer again to deselect it. Clearing the last selection restores all colors. Each comparison machine has independent selections.
 
 On wide screens, the four diagrams appear from left to right. Start with the white system diagram. Follow the upper arrow to the lavender CPU and memory panel, or the lower arrow to the mint green NPU module. The lighter green panel on the right shows the compute units and data paths inside an AI Die. Click any panel to skip the opening animation.
 
