@@ -313,7 +313,25 @@ html:has(#catalog[open]) {overflow:hidden;}
 }
 .plate.system {--background:#fff;--edge-color:#acceea;}
 .plate.cpu {--background:#d3c2fb;--edge-color:#ae92ed;}
-.plate.npu {--background:#99dec5;--edge-color:#43b692;}
+.plate.npu {
+  --background:#99dec5;--edge-color:#43b692;
+  --pin-color:#64c4a3;--pin-length:5px;--pin-pitch:clamp(11px,1vw,17px);--rim:5px;
+  position:relative;border-radius:9px;
+}
+.plate.npu::before,.plate.npu::after {content:"";position:absolute;pointer-events:none;}
+.plate.npu::before {
+  inset:calc(-1px - var(--pin-length));
+  --horizontal-pins:repeating-linear-gradient(90deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
+  --vertical-pins:repeating-linear-gradient(0deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
+  background:
+    var(--horizontal-pins) center top / calc(100% - 36px) var(--pin-length) no-repeat,
+    var(--horizontal-pins) center bottom / calc(100% - 36px) var(--pin-length) no-repeat,
+    var(--vertical-pins) left center / var(--pin-length) calc(100% - 36px) no-repeat,
+    var(--vertical-pins) right center / var(--pin-length) calc(100% - 36px) no-repeat;
+}
+.plate.npu::after {
+  inset:var(--rim);border:1px solid #49aa8e;border-radius:4px;
+}
 .plate.core {--background:var(--die-surface);--edge-color:#66c2a6;}
 .plate {
   color-scheme:light;
@@ -330,6 +348,9 @@ html:has(#catalog[open]) {overflow:hidden;}
 .plate .atl-fig {
   --background:#fff;
   --trace:#40546e;--wire:#90a3b9;
+}
+.plate.npu {
+  background-image:radial-gradient(circle at calc(var(--rim) - 1px) calc(var(--rim) - 1px),#187d60 0 1.25px,transparent 1.6px);
 }
 .plate .atl-head {min-width:0;}
 /* Only the opening owns these layers. The steady-state diagrams have no filter. */
@@ -483,6 +504,7 @@ body[data-many]:not([data-focus]) .row-tools {
     background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 36%,transparent) 12% 88%,transparent);
   }
   body[data-many] .plate:not(.expanded) {padding:5px 8px;gap:3px;border-radius:10px;}
+  body[data-many] .plate.npu:not(.expanded) {--pin-length:3px;--rim:3px;border-radius:7px;}
   body[data-many] .plate:not(.expanded) .atl-head {display:flex;flex-wrap:nowrap;gap:5px;}
   body[data-many] .plate:not(.expanded) .atl-head .field {min-width:0;flex:1;}
   body[data-many] .core:not(.expanded) .atl-head .field:first-of-type {flex:1.7;}

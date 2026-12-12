@@ -39,8 +39,8 @@
  '950PR':{dies:2,mem:'HBM · HiBL 1.0',unit:'GB',gen:3,banks:8,sku:[
    {name:'950PR',cores:32,size:128,systems:[],note:'950PR · Server 参考规格'},
    {name:'950PR',cores:28,size:112,systems:[],note:'Atlas 350 · PCIe 加速卡'},
-   {name:'950PR',cores:28,size:84,systems:['Atlas 650'],note:'Atlas 650 · G9680PR 装机示例'},
-   {name:'950PR',cores:32,size:null,systems:['Atlas 850'],note:'Atlas 850 · 装机容量待核实'}]},
+   {name:'950PR',cores:28,size:84,systems:['Atlas 650']},
+   {name:'950PR',cores:32,size:112,systems:['Atlas 850']}]},
  '950DT':{dies:2,mem:'HBM · HiZQ 2.0',unit:'GB',gen:3,banks:4,sku:[
    {name:'950DT',cores:36,size:144,systems:[],note:'950DT · 芯片白皮书完整设计'},
    {name:'950DT',cores:32,size:96,systems:['Atlas 850E','Atlas 950 SuperPoD']},
@@ -49,7 +49,6 @@
  };
  function deviceMemory(key,index){
    const f=families[key],{size,scope='每颗'}=f.sku[index];
-   if(size===null)return {amount:'容量待核实',caption:'装机容量待核实'};
    const amount=size+' '+(f.sku[index].unit||f.unit);
    if(key==='910C'){
      return {amount,caption:'每 AI Die '+amount,moduleTotal:'模组合计 '+size*f.dies+' GiB'};
@@ -66,19 +65,12 @@
  for(const key of devices){
    const options=families[key].sku.map((sku,index)=>({...sku,index,model:sku.model||sku.name}));
    options.sort((a,b)=>natural.compare(a.model,b.model)||
-     (a.size??Infinity)-(b.size??Infinity)||natural.compare(a.detail||'',b.detail||'')||(a.cores||0)-(b.cores||0));
-   const sizes=new Map();
-   for(const {model,size} of options){
-     if(!sizes.has(model))sizes.set(model,new Set());
-     if(size!==null)sizes.get(model).add(size);
-   }
+     a.size-b.size||natural.compare(a.detail||'',b.detail||'')||(a.cores||0)-(b.cores||0));
    for(const option of options){
-     const tiers=[...sizes.get(option.model)],tier=tiers.indexOf(option.size);
      const amount=deviceMemory(key,option.index).amount+(key==='910C'?'/Die':'');
-     const tierLabel=tiers.length>1&&tier>=0?' · 档 -'+tier:'';
      const detail=option.detail||((families[key].gen===3&&option.cores)?option.cores+' Cube':'');
      const model=key==='910C'?option.name+' · '+detail:option.name;
-     option.label=model+tierLabel+' · '+amount+(key!=='910C'&&detail?' · '+detail:'');
+     option.label=model+' · '+amount+(key!=='910C'&&detail?' · '+detail:'');
    }
    menuOptions.set(key,options);
  }
@@ -1118,7 +1110,7 @@
    const label=field.getAttribute('aria-label');
    const machineName=field.closest('.machine').querySelector('.system select').selectedOptions[0].text;
    const title=matches.length ? machineName+' · 适配 '+matches.length+' 项' : label;
-   pickerHeading.textContent=title+(field.hasAttribute('data-variant')?' · 档号按容量递增':'');
+   pickerHeading.textContent=title;
    list.setAttribute('aria-label',label);
    list.replaceChildren();
    const items=[];
