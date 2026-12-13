@@ -417,17 +417,31 @@
    a2:['192 KiB','512 KiB','64 KiB','128 KiB','1 KiB','2 KiB'],
    a5:['256 KiB','512 KiB','64 KiB','256 KiB','4 KiB','4 KiB']
  };
+ // GM is backed by device memory outside the AI Die. Only use a SKU's
+ // capacity when it belongs to the architecture selected in this machine.
+ function updateMemory(){
+   const bank=get('.gm-bank');
+   const [key,index]=root.closest('.machine').querySelector('[data-variant]').value.split('-');
+   const f=families[key],matched=coreFor[key]===core;
+   const name=matched?f.mem:({mini:'LPDDR4X',max:'HBM2',a2:'HBM',a5:'HBM'})[core];
+   // On 950 the catalog gives a shared module total, not a per-die capacity.
+   const size=matched&&f.gen!==3?deviceMemory(key,index).amount:'';
+   get('[data-memory]').textContent=name+(size?' · '+size:'');
+   bank.title='GM 的主要物理存储 · '+name+(size?' '+size:'')+'（AI Die 外）';
+ }
  function coupled(){
    const mini=core==='mini',narrow=width<475,[ub,l1,ab,c]=capacities[core];
    const w=width-4,mid=width/2,gap=narrow?30:68,span=(width-28-gap)/2;
    const l=14,r=mid+gap/2,vl=l+span/2,cr=r+span/2,half=(span-6)/2;
-   frame(2,3,w,467,dev,'耦合式 AI Core',mini?'310 · Mini':'910 · Max');
-   tag(14,47,width-28,40,dev,narrow?'GM · 核外全局内存':'GM · 全局内存访问可经过核外 L2 Cache');
+   sharedCache(3);
+   rect(2,76,w,394,frameFill(dev,5),10,mix(dev,40));
+   txt(vl,100,'Vector','b');
+   txt(cr,100,'Cube','b');
    tag(l,125,span,53,vec,narrow?'UB':'UB · 向量缓冲',ub||'向量缓冲');
    tag(r,125,span,53,cube,narrow?'L1':'L1 · 矩阵暂存',l1||'矩阵暂存');
-   for(const [x,out] of [[l+13,false],[l+span-13,true],[cr,false]]){
-     link(x,out?121:91,x,out?91:121,false,out?mix(vec,76):line);
-     txt(x+(out?-6:6),106,out?'MTE3':'MTE2','sub',out?'end':'start');
+   for(const [x,out] of [[l+13,false],[l+span-13,true],[r+13,false]]){
+     link(x,out?121:44,x,out?44:121,false,out?mix(vec,76):line);
+     txt(x+(out?-6:6),60,out?'MTE3':'MTE2','sub',out?'end':'start');
    }
    link(r-4,151,l+span+4,151);
    if(!narrow)txt(mid,138,'MTE1','sub');
@@ -451,8 +465,8 @@
    desc=info+'。同一 AI Core 中的 Cube 和 Vector 共享 Scalar。GM 到 L1，L1 到 L0A 和 L0B，Cube 计算后经 L0C、Vector、UB 写回 GM。';
    return 473;
  }
- function external(y){
-   tag(2,y,width-4,37,dev,width<462?'GM · 全局内存　｜　核外 L2 缓存':'GM · 全局内存　　｜　　L2 Cache · 核外共享缓存');
+ function sharedCache(y,continued=false){
+   tag(2,y,width-4,37,dev,continued?'同一 L2 Cache · 共享缓存':'L2 Cache · 核间共享缓存');
  }
  function flowFrame(x,y,w,h,col,label){
    rect(x,y,w,h,mix(col,3),9,mix(col,38));
@@ -566,9 +580,9 @@
  function separated(){
    const stack=width<602,modern=core==='a5',w=width-4,vg=stack?w:Math.round((w-12)*.338);
    const right=stack?2:vg+14,cg=stack?w:width-right-2;
-   external(3);
+   sharedCache(3);
    const vh=vectorCore(2,74,vg,stack,modern),base=stack?74+vh+13:3;
-   if(stack)external(base);
+   if(stack)sharedCache(base,true);
    const end=base+71+matrixCore(right,base+71,cg);
    foot=modern?'上图下方为组内直连通路。SSBuffer 用于 AIC 与 AIV 通信。':'AIV 和 AIC 各有 Scalar，两核通过 GM 交换数据。';
    desc=info+'。每组两个 AIV、一个 AIC，各展开一核。向量核用 MTE2 和 MTE3 在 GM 与 UB 之间搬运数据。矩阵核从 L1 分发 A、B、偏置和写回参数。Cube 结果存入 L0C，Fixpipe 处理后写回。'+foot;
@@ -576,6 +590,7 @@
  }
  function internal(){
    const old=core==='mini'||core==='max',modern=core==='a5';
+   updateMemory();
    info=old?'1 核 · 共享 Scalar':'2 AIV + 1 AIC · 各展开 1 核';
 
    if(topic!=='diagram')return lookup(old,modern);
@@ -835,7 +850,7 @@
    const slim=width<455,tiny=width<338,wide=width>=580;
    const S=width<450?5:8,vg=Math.round((width-4-S)*(older?.41:.323)),rx=2+vg+S,rw=width-rx-2;
    const scale=Math.min(H/210,1.85);
-   const gmH=17*scale,ey=2+gmH,top=ey+15*scale;
+   const cacheH=17*scale,ey=2+cacheH,top=ey+15*scale;
    const pad=slim?4:7,bottom=H-2;
    const scalarH=17*scale,scalarY=bottom-3*scale-scalarH;
    const first=top+18*scale;
@@ -847,7 +862,7 @@
    const x=2+pad,vw=vg-2*pad,vc=x+vw/2,ax=rx+pad,rail=rx+rw-pad;
    const mw=rw-2*pad-(older?0:slim?10:16);
    const bandH=first-top-4;
-   box(2,2,width-4,gmH,dev,slim?'GM · 全局内存　|　核外 L2 缓存':'GM · 全局内存　　|　　L2 Cache · 核外共享缓存');
+   box(2,2,width-4,cacheH,dev,'L2 Cache · 核间共享缓存');
    for(const [xx,ww,co,title] of [[2,vg,vec,older?'Vector':slim?'AIV':'AIV · 向量核'],[rx,rw,cube,older?'Cube':slim?'AIC':'AIC · 矩阵核']]){
      rect(xx,top,ww,bottom-top,mix(co,3),7,mix(co,38));
      rect(xx+1,top+1,ww-2,bandH,mix(co,12),6);
@@ -1029,7 +1044,7 @@
      const old=core==='max'||core==='mini',newest=core==='a5';
      const [ub,l1,ab,c]=capacities[core];
      const infoH=normal?Math.min(23,H*.27):0;
-     if(normal)txt(mid,ty+infoH*.46,old?'1 个 AI Core · 共享 Scalar':(newest?'SIMD / SIMT':'SIMD')+' · 2 AIV + 1 AIC · 独立 Scalar','sub');
+     if(normal)word(left,ty,width-4,infoH-2,skinny?'L2 Cache · 核间共享':old?'L2 Cache · 耦合式 AI Core':'L2 Cache · 2 AIV + 1 AIC · '+(newest?'SIMD / SIMT':'SIMD'),dev);
      const h=(H-4-infoH-4)/2;
      const lineOf=(start,items)=>{
        const gap=skinny?10:14,w=(width-4-gap*(items.length-1))/items.length;
@@ -1041,7 +1056,8 @@
        });
      };
      const y=ty+infoH;
-     lineOf(y,[['GM',dev],['UB',vec,ub],['Vector',vec],['UB',vec,ub],['GM',dev]]);
+     const vectorPath=[['UB',vec,ub],['Vector',vec],['UB',vec,ub]];
+     lineOf(y,normal?vectorPath:[['L2',dev],...vectorPath,['L2',dev]]);
      lineOf(y+h+4,[['L1',cube,l1],['L0A/B',cube,ab],['Cube',cube],['L0C',cube,c],[old?'Vector':'Fixpipe',old?vec:cube]]);
    }
  }
@@ -1089,7 +1105,7 @@
    if(figure.clientWidth!==lastWidth||grid&&topic==='diagram'&&lastHeight!==figure.clientHeight)render();
  });
  ro.observe(figure);
- return {refresh,disconnect:()=>ro.disconnect()};
+ return {refresh,updateMemory,disconnect:()=>ro.disconnect()};
  }
 
  // The buttons and shared listbox use the same option data as the diagrams.
@@ -1510,6 +1526,7 @@
      if(changed&&changed!==system){
        choices[fields.indexOf(changed)]();
        views[panels.indexOf(changed.closest('.plate'))].refresh();
+       if(changed===npu)views[panels.indexOf(core.closest('.plate'))].updateMemory();
      }else{
        choices.forEach(draw=>draw());
        const product=products[Number(system.value)];

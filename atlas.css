@@ -67,7 +67,12 @@ main {display:grid;min-width:0;min-height:0;padding:0 var(--edge) clamp(18px,3.6
 /* Avoid flashing empty cards while the diagram script downloads. */
 .machine:not(:has(.atl-stage)) {visibility:hidden;}
 .row-tools {display:none;}
-section {border:1px solid var(--outline);border-radius:13px;padding:clamp(10px,1.35vh,16px) clamp(10px,1vw,18px);background:var(--background);box-shadow:var(--shade);container-type:inline-size;}
+section {container-type:inline-size;}
+.atl-stage {
+  padding:clamp(10px,1.35vh,16px) clamp(10px,1vw,18px);
+  border:1px solid var(--edge-color);border-radius:13px;box-shadow:var(--shade);
+  background:var(--background);color:var(--foreground);
+}
 .field {min-width:0;display:flex;align-items:center;gap:6px;}
 .field>span {font-size:.875rem;color:var(--subtle);}
 .choice {
@@ -86,8 +91,8 @@ th {font-weight:600;position:sticky;top:0;background:var(--background);}
 tbody tr:last-child td {border-bottom:none;}
 .figure {min-width:0;min-height:0;position:relative;}
 /* Diagram geometry and labels share the original figure's coordinate system. */
-.plate{--host:var(--purple);--dev:var(--green);--vec:var(--blue);--cube:var(--orange);--gap:calc(var(--font-size-base)*.5);--trace:color-mix(in srgb,var(--foreground) 57%,var(--background));--wire:color-mix(in srgb,var(--foreground) 29%,var(--background));display:grid;gap:var(--font-size-base);min-width:0}
-.plate .atl-head{display:flex;gap:var(--gap);flex-wrap:wrap;justify-content:space-between;align-items:center}
+.plate{--host:var(--purple);--dev:var(--green);--vec:var(--blue);--cube:var(--orange);--gap:calc(var(--font-size-base)*.5);--trace:color-mix(in srgb,var(--foreground) 57%,var(--background));--wire:color-mix(in srgb,var(--foreground) 29%,var(--background));display:grid;gap:0;min-width:0}
+
 .plate .atl-stage{min-width:0;display:grid;gap:var(--gap)}
 .plate .atl-fig{width:100%;display:block;overflow:visible;min-width:0}
 .plate .atl-fig text{font-family:inherit;fill:var(--foreground);font-weight:400}
@@ -101,11 +106,41 @@ tbody tr:last-child td {border-bottom:none;}
 .plate .atl-reference th:first-child{width:24%}
 .plate .atl-reference th:nth-child(2){width:32%}
 .plate [hidden]{display:none!important}
-.plate .atl-head {justify-content:flex-start;gap:8px 12px;}
-.atl-head h2 {white-space:nowrap;}
-.atl-head [data-meta] {margin-inline-start:auto;}
-.zoom {margin-left:auto;flex:none;}
-.atl-head [data-meta]+.zoom {margin-left:0;}
+/* Controls sit on the page, above the physical boundary of the hardware. */
+.plate .atl-head {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-content:start;gap:5px 7px;padding-bottom:12px;min-width:0;
+  color:#fff;text-shadow:0 1px 5px #000;
+}
+.atl-head h2 {grid-area:1 / 1;white-space:nowrap;line-height:1.2;}
+.atl-head h2 span,.atl-head [data-meta],.atl-head .field>span {display:none;}
+.atl-head .field {grid-area:2 / 1 / 3 / -1;}
+.core .atl-head {grid-template-columns:minmax(0,1fr) clamp(88px,32%,180px);}
+.core .atl-head .field:first-of-type {grid-column:1;}
+.core .atl-head .field:last-of-type {grid-column:2;}
+.plate .choice {width:100%;}
+.plate .zoom {
+  grid-area:1 / 2;justify-self:end;color:inherit;background:#0008;
+  padding:2px 4px;min-height:24px;border:1px solid transparent;
+}
+.plate .zoom:hover {color:white;background:#fff2;border-color:#fff7;}
+.plate .zoom:focus-visible,.trace-toggle:focus-visible {outline-color:white;}
+.plate:not(.expanded) .zoom span {display:none;}
+/* Keep the backing memory outside the die in every view. */
+.gm-bank {display:grid;justify-items:center;grid-template-rows:minmax(0,1fr) var(--bus-height);height:var(--memory-height);min-width:0;}
+.gm-bar {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  width:100%;min-width:0;padding:0 clamp(9px,1vw,17px);
+  color:var(--foreground);background:color-mix(in srgb,var(--background) 52%,#fff);
+  border:1px solid var(--edge-color);border-radius:7px;
+  white-space:nowrap;font-size:clamp(12px,4.1cqw,16px);line-height:1.15;
+}
+.gm-bar strong {font-weight:650;}
+.gm-bar span {color:#24594c;font-size:.92em;font-weight:550;}
+.gm-bank svg {
+  display:block;height:100%;width:16px;fill:none;stroke:var(--edge-color);
+  stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;padding-block:2px;
+}
 .plate .atl-foot {color:var(--subtle);font-size:.875rem;}
 .plate .atl-stage {min-height:0;}
 .zoom[aria-expanded=true] svg {transform:rotate(180deg);}
@@ -114,11 +149,14 @@ body[data-focus] .machine:not(.has-expanded) {display:none;}
 body[data-focus] .plate:not(.expanded) {display:none;}
 body[data-focus] .hardware-pair {display:contents;}
 body[data-focus] .photo-slot {display:none;}
-body[data-focus] .atl-head {position:sticky;top:0;padding:7px 0;background:var(--background);z-index:1;}
-body[data-focus] .atl-head [data-meta] {order:5;width:100%;margin:0;}
-body[data-focus] .zoom {margin-left:auto;}
+body[data-focus] .atl-head {position:sticky;top:0;padding:9px 0 14px;background:var(--page);z-index:1;}
 body[data-focus] h2 {font-size:1.125rem;}
-body[data-focus] .plate {padding:16px;}
+body[data-focus] .atl-stage {padding:16px;}
+body[data-focus] .atl-head h2 span {display:inline;}
+body[data-focus] .atl-head [data-meta] {display:block;grid-area:1/1/2/-1;justify-self:center;color:var(--accent);pointer-events:none;}
+@media(max-width:880px) {
+  body[data-focus] .atl-head [data-meta],body[data-focus] .atl-head h2 span {display:none;}
+}
 @media(min-width:640px) and (min-height:540px) {
   body:not([data-focus]) {
     height:100vh;height:100dvh;
@@ -130,57 +168,48 @@ body[data-focus] .plate {padding:16px;}
     grid-template-columns:repeat(2,minmax(0,1fr));
     grid-template-rows:repeat(2,minmax(0,1fr));min-height:0;
   }
+  body:not([data-focus]) {
+    --headroom:clamp(65px,8.25dvh,82px);
+    --offset-y:calc(var(--headroom) / 2);
+  }
   .plate:not(.expanded) {
     --grid-view:1;
-    display:grid;grid-template-rows:auto minmax(0,1fr);
-    min-height:0;gap:clamp(6px,.93vh,12px);
+    display:grid;grid-template-rows:var(--headroom) minmax(0,1fr);
+    min-height:0;
   }
-  .plate:not(.expanded) .atl-head {flex-wrap:nowrap;gap:clamp(6px,.8vw,14px);}
+  .plate.core:not(.expanded) {
+    grid-template-rows:var(--headroom) var(--memory-height) minmax(0,1fr);
+  }
+  .plate:not(.expanded) .atl-head {align-content:stretch;grid-template-rows:minmax(0,1fr) auto;row-gap:2px;padding-bottom:clamp(9px,1.28dvh,13px);}
+  .plate:not(.expanded) .atl-head .zoom {min-height:0;height:100%;width:25px;}
+  .plate:not(.expanded) .atl-head .choice {height:clamp(27px,3.6dvh,35px);min-height:0;padding-block:2px;}
+  .photo-slot {top:var(--offset-y);}
   .plate:not(.expanded) .atl-stage {grid-template-rows:minmax(0,1fr) auto;gap:clamp(4px,.65vh,8px);}
-  .plate:not(.expanded) .atl-head .field>span,.plate:not(.expanded) h2 span {display:none;}
   .plate:not(.expanded) .figure>* {position:absolute;inset:0;width:100%;height:100%;}
   .plate:not(.expanded) .atl-reference {overflow:auto;overscroll-behavior:contain;display:block;scrollbar-width:thin;font-size:.875rem;}
   .plate:not(.expanded) .atl-reference :is(td,th) {padding-block:6px;}
-  .plate:not(.expanded) .atl-foot,.plate:not(.expanded) .atl-head [data-meta] {
+  .plate:not(.expanded) .atl-foot {
     color:var(--subtle);font-size:clamp(.75rem,1.55vh,.875rem);line-height:1.35;
   }
   .plate:not(.expanded) .atl-foot {justify-content:center;text-align:center;}
-  .plate:not(.expanded) .atl-head [data-meta] {white-space:nowrap;min-width:0;}
-  .plate:not(.expanded) .zoom {width:30px;padding:4px;background:transparent;border-color:transparent;color:var(--subtle);}
-  .plate:not(.expanded) .zoom:hover {background:var(--page);color:var(--blue);border-color:var(--divider);}
-  .plate:not(.expanded) .zoom span {display:none;}
   .plate:not(.expanded) .atl-fig {font-size:var(--diagram-type,14px);}
   .plate:not(.expanded) .atl-fig .text-small {font-size:var(--diagram-small,12px);}
   .plate:not(.expanded) .atl-fig .atl-em {font-weight:550;}
   .plate:not(.expanded) .choice {font-size:clamp(.8125rem,1.8vh,.92rem);}
-  .plate:not(.expanded) [data-product]+.choice {width:212px;}
-  .plate:not(.expanded) [data-variant]+.choice {width:197px;}
-  @container (width < 616px) {
-    .atl-head [data-meta] {display:none;}
-    .plate .atl-head [data-meta]+.zoom {margin-left:auto;}
-  }
-  @container (width < 720px) {
-    .npu .atl-head [data-meta],.core .atl-head [data-meta] {display:none;}
-    .npu .atl-head [data-meta]+.zoom,.core .atl-head [data-meta]+.zoom {margin-left:auto;}
-  }
   @container (width < 430px) {
-    .plate:not(.expanded) .atl-head {flex-wrap:wrap;gap:5px;}
-    .plate:not(.expanded) .atl-head h2 {font-size:.91rem;}
-    .plate:not(.expanded) .atl-head .choice {font-size:12px;padding-inline:7px 22px;background-position:right 4px center;}
-    .plate:not(.expanded) .atl-head .field {flex:1;min-width:0;}
-    .plate:not(.expanded) .field .choice {width:100%;}
-    .core:not(.expanded) .field:first-of-type {flex:1.8;}
+    .plate:not(.expanded) .atl-head h2 {font-size:1rem;}
+    .plate:not(.expanded) .atl-head .choice {font-size:13px;padding-inline:8px 23px;background-position:right 4px center;}
     .plate:not(.expanded) .atl-foot {font-size:11.5px;}
     .plate:not(.expanded) .atl-reference {font-size:13px;}
   }
-  @container (width < 361px) {
-    .core:not(.expanded) .atl-head {display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:3px 6px;}
-    .core:not(.expanded) .zoom {grid-row:1;grid-column:2;justify-self:end;}
-    .core:not(.expanded) .atl-head .field {grid-row:2;}
-    .core:not(.expanded) .atl-head :is(button,.choice) {min-height:26px;}
+  @container (width < 320px) {
+    .plate:not(.expanded) .atl-head h2 {font-size:14px;}
+    .plate:not(.expanded) .atl-head .choice {font-size:12px;padding-inline:6px 19px;background-position:right 2px center;}
+    .plate:not(.expanded) .atl-foot {font-size:11px;}
   }
 }
-/* Each panel spans two of four equal tracks. The first starts one track down. */
+/* The stepped layout has free space above the die. Lift only its controls and
+   memory into that space so the NPU and AI Die frames keep matching edges. */
 @media(min-width:740px) and (min-height:540px) {
   body:not([data-focus]) {--bridge:clamp(22px,2.65vw,54px);}
   /* Keep the two hardware connections clearer than the moving star lines. */
@@ -230,27 +259,18 @@ body[data-focus] .plate {padding:16px;}
   .die-branch {grid-area:die;}
   .die-branch::before {top:calc(50% - 1px);left:2px;height:0;border-top-width:2px;}
   .die-branch::after {top:calc(50% - 5px);}
-  @container (width < 320px) {
-    :is(.system,.cpu,.npu):not(.expanded) .atl-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;}
-    :is(.system,.cpu,.npu):not(.expanded) .atl-head .field {grid-area:2 / 1 / 3 / -1;}
-    :is(.system,.cpu,.npu):not(.expanded) .atl-head :is(button,.choice) {min-height:26px;}
-    .plate:not(.expanded) .atl-head .field .choice {width:100%;}
-  }
-  @container (width < 255px) {
-    .core:not(.expanded) .atl-head {grid-template-columns:1fr auto;}
-    .core:not(.expanded) .atl-head .field {grid-column:1 / -1;grid-row:auto;}
-    .plate:not(.expanded) .atl-foot {font-size:11px;}
-  }
+  .plate.core:not(.expanded) {margin-top:calc(-1 * var(--memory-height));}
+  body:not([data-focus]) .branch,body:not([data-focus]) .machine::before {transform:translateY(var(--offset-y));}
 }
 @media(min-width:740px) and (max-width:980px) and (min-height:540px) {
   :root {--edge:14px;}
   .hardware-pair {--photo-width:clamp(36px,4.8vw,47px);--photo-gap:5px;}
-  .plate:not(.expanded) {padding-inline:6px;}
+  .plate:not(.expanded) .atl-stage {padding-inline:6px;}
 }
 @media(min-width:640px) and (min-height:540px) and (max-height:615px) {
   :root {--gap:7px;}
   header {height:40px;}
-  .plate:not(.expanded) {padding-block:6px;gap:4px;}
+  .plate:not(.expanded) .atl-stage {padding-block:6px;gap:4px;}
   .plate:not(.expanded) :is(button,.choice) {min-height:25px;padding-block:3px;}
 }
 @media(max-width:639px),(max-height:539px) {
@@ -261,12 +281,13 @@ body[data-focus] .plate {padding:16px;}
   nav {display:flex;gap:5px;justify-content:space-between;padding:8px var(--edge);position:sticky;top:0;z-index:2;background:var(--page);}
   nav a {flex:1;font-size:clamp(.75rem,3.5vw,.9rem);text-decoration:none;white-space:nowrap;text-align:center;padding:7px 3px;}
   nav a[aria-current] {background:var(--blue);color:var(--background);}
-  .plate .atl-head h2 {width:100%;font-size:1rem;white-space:normal;}
-  .plate .atl-head [data-meta] {margin:0;width:100%;}
+  .plate .atl-head h2 {font-size:1rem;}
   .plate .zoom {display:none;}
   .plate .atl-foot {font-size:14px;}
   .plate .field {flex-wrap:wrap;}
-  .plate {gap:10px;}
+  .plate .atl-head {row-gap:7px;}
+  .machine {row-gap:24px;}
+  .plate .atl-head .choice {font-size:13px;padding-inline:7px 21px;background-position:right 3px center;}
   .plate .choice {min-height:38px;}
   footer {display:flex;justify-content:space-between;padding:16px var(--edge);color:var(--subtle);font-size:.875rem;}
   footer a {color:inherit;}
@@ -275,7 +296,7 @@ body[data-focus] .plate {padding:16px;}
 @media(max-width:400px) {
   header>span {display:none;}
   nav a {flex:auto;padding-inline:4px;}
-  section {padding:9px 8px;}
+  .atl-stage {padding:9px 8px;}
   :root {--edge:7px;}
 }
 /* The comparison is a separate reading surface, preserving the four diagrams. */
@@ -326,6 +347,7 @@ html:has(#catalog[open]) {overflow:hidden;}
 /* Match the panel color to its hardware family. Keep warm highlights for selections. */
 :root {
   --die-surface:#bdebdc;
+  --memory-height:clamp(48px,6.7dvh,67px);--bus-height:clamp(19px,2.6dvh,26px);
   --pick:#ffb867;--pick-ink:#492206;--match:#5b3c22;--match-ink:#ffe1b0;
   --pick-line:#efaa59;--hover-choice:#284160;
 }
@@ -340,10 +362,12 @@ html:has(#catalog[open]) {overflow:hidden;}
 }
 .plate:is(.cpu,.npu) {
   --pin-length:5px;--pin-pitch:clamp(11px,1vw,17px);--rim:5px;
+}
+.plate:is(.cpu,.npu) .atl-stage {
   position:relative;border-radius:9px;
 }
-.plate:is(.cpu,.npu)::before,.plate:is(.cpu,.npu)::after {content:"";position:absolute;pointer-events:none;}
-.plate:is(.cpu,.npu)::before {
+.plate:is(.cpu,.npu) .atl-stage::before,.plate:is(.cpu,.npu) .atl-stage::after {content:"";position:absolute;pointer-events:none;}
+.plate:is(.cpu,.npu) .atl-stage::before {
   inset:calc(-1px - var(--pin-length));
   --horizontal-pins:repeating-linear-gradient(90deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
   --vertical-pins:repeating-linear-gradient(0deg,var(--pin-color) 0 2px,transparent 2px var(--pin-pitch));
@@ -353,7 +377,7 @@ html:has(#catalog[open]) {overflow:hidden;}
     var(--vertical-pins) left center / var(--pin-length) calc(100% - 36px) no-repeat,
     var(--vertical-pins) right center / var(--pin-length) calc(100% - 36px) no-repeat;
 }
-.plate:is(.cpu,.npu)::after {
+.plate:is(.cpu,.npu) .atl-stage::after {
   inset:var(--rim);border:1px solid var(--rim-color);border-radius:4px;
 }
 .plate.core {--background:var(--die-surface);--edge-color:#66c2a6;}
@@ -366,17 +390,14 @@ html:has(#catalog[open]) {overflow:hidden;}
   --pick-control:#ffd39a;--pick-line:#cd7a2e;
   color:var(--foreground);
   grid-template-columns:minmax(0,1fr);
-  border-color:var(--edge-color);
-  background:var(--background);
 }
 .plate .atl-fig {
   --background:#fff;
   --trace:#40546e;--wire:#90a3b9;
 }
-.plate:is(.cpu,.npu) {
+.plate:is(.cpu,.npu) .atl-stage {
   background-image:radial-gradient(circle at calc(var(--rim) - 1px) calc(var(--rim) - 1px),var(--mark-color) 0 1.25px,transparent 1.6px);
 }
-.plate .atl-head {min-width:0;}
 /* Only the opening owns these layers. The steady-state diagrams have no filter. */
 .machine[data-reveal=enter] :is(.plate,.photo-slot) {opacity:var(--presence,0);}
 .machine[data-reveal=enter] :is(.host-branch,.device-branch),
@@ -390,8 +411,6 @@ body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0
   .machine[data-reveal] :is(.plate,.photo-slot,.branch) {opacity:1!important;filter:none!important;}
   .machine .motes {display:none;}
 }
-.plate .zoom:hover {--page:#fff;}
-.plate .zoom[aria-expanded=true] {color:var(--foreground);}
 .plate .atl-reference th {background:color-mix(in srgb,var(--background) 85%,#fff);}
 .hardware-pair [data-trace-pick]:not(svg),
 .hardware-pair svg[data-trace-pick] > * {cursor:pointer;}
@@ -407,7 +426,7 @@ body:not([data-focus]) .machine[data-reveal=enter]::before {opacity:var(--fork,0
   --background:#d2d2d2;--edge-color:#aaa;
   --pin-color:#aaa;--rim-color:#929292;--mark-color:#747474;
 }
-.machine[data-trace] .plate:not(.trace-selected) :is(.atl-head,.atl-foot,.atl-reference),
+.machine[data-trace] .plate:not(.trace-selected) :is(.atl-head,.gm-bank,.atl-foot,.atl-reference),
 .machine[data-trace] .hardware-pair:not(:has(.trace-selected))>.photo-slot,
 .machine[data-trace] .branch,.machine[data-trace]::before {filter:grayscale(1);}
 .machine[data-trace] .plate:not(.trace-selected) .atl-fig > :not([data-trace-part]),
@@ -552,43 +571,37 @@ body[data-many]:not([data-focus]) .row-tools {
 
 @media(min-width:640px) and (min-height:540px){
   body[data-many]:not([data-focus]) {--between:clamp(12px,2.4vh,30px);}
-  body[data-many]:not([data-focus]) main {padding-bottom:clamp(10px,2vh,25px);}
+  /* Keep the compact schematics readable even with three short rows. */
+  body[data-many]:not([data-focus]) main {
+    padding-bottom:clamp(10px,2vh,25px);
+    grid-template-rows:repeat(var(--rows),minmax(var(--min-row,202px),1fr));
+  }
   body[data-many]:not([data-focus]) .machine {--gap:clamp(5px,.88vh,11px);}
   body[data-many] .hardware-pair {--photo-width:clamp(34px,4.3vw,90px);--photo-gap:5px;}
   body[data-many]:not([data-focus]) .machine+.machine:after {
     content:"";position:absolute;right:0;left:0;top:calc(var(--between)/-2);height:1px;
     background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 36%,transparent) 12% 88%,transparent);
   }
-  body[data-many] .plate:not(.expanded) {padding:5px 8px;gap:3px;border-radius:10px;}
-  body[data-many] .plate:is(.cpu,.npu):not(.expanded) {--pin-length:3px;--rim:3px;border-radius:7px;}
-  body[data-many] .plate:not(.expanded) .atl-head {display:flex;flex-wrap:nowrap;gap:5px;}
-  body[data-many] .plate:not(.expanded) .atl-head .field {min-width:0;flex:1;}
-  body[data-many] .core:not(.expanded) .atl-head .field:first-of-type {flex:1.7;}
-  body[data-many] .plate:not(.expanded) .atl-head .field .choice {width:100%;padding-inline:7px 20px;background-position:right 3px center;}
-  body[data-many] .plate:not(.expanded) .atl-stage {gap:2px;}
-  body[data-many] .plate:not(.expanded) .atl-head [data-meta] {display:none;}
-  body[data-many] .plate:not(.expanded) .atl-head h2 {font-size:14px;}
-  body[data-many] .plate:not(.expanded) .atl-head .zoom {margin-left:auto;min-height:24px;width:25px;padding:3px;}
-  body[data-many] .plate:not(.expanded) .atl-head .choice {min-height:25px;padding-block:3px;font-size:12px;}
+  body[data-many]:not([data-focus]) {
+    --headroom:clamp(44px,5.8dvh,57px);
+    --memory-height:clamp(30px,4.7dvh,45px);--bus-height:clamp(11px,1.8dvh,18px);
+  }
+  body[data-many] .plate:not(.expanded) .atl-stage {padding:5px 8px;gap:2px;border-radius:8px;}
+  body[data-many] .plate:is(.cpu,.npu):not(.expanded) {--pin-length:3px;--rim:3px;}
+  body[data-many] .plate:not(.expanded) .atl-head {gap:1px 5px;padding-bottom:6px;}
+  body[data-many] .plate:not(.expanded) .atl-head h2 {font-size:13px;}
+  body[data-many] .plate:not(.expanded) .atl-head .zoom {padding:0;width:20px;}
+  body[data-many] .plate:not(.expanded) .atl-head .zoom svg {width:14px;height:14px;}
+  body[data-many] .plate:not(.expanded) .atl-head .choice {
+    height:clamp(20px,2.75dvh,26px);padding:1px 21px 1px 7px;font-size:12px;
+    background-position:right 3px center;border-radius:5px;
+  }
+  body[data-many] .plate:not(.expanded) .gm-bar {font-size:12px;border-radius:5px;}
+  body[data-many] .plate:not(.expanded) .gm-bank svg {padding-block:1px;}
   body[data-many] .plate:not(.expanded) .atl-foot {font-size:11px;}
   @container machine (height < 385px){
     .plate:not(.expanded) .atl-foot {display:none;}
     .plate:not(.expanded) .atl-stage {grid-template-rows:minmax(0,1fr);}
-  }
-  @container (width < 345px) {
-    body[data-many] .plate:not(.expanded) .atl-head h2 {font-size:12px;}
-    body[data-many] .core:not(.expanded) .atl-head .field:last-of-type {flex:0 0 27px;}
-    body[data-many] .core:not(.expanded) [data-topic]+.choice {
-      padding:0;background-position:center;
-      background-image:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23b87535' stroke-width='1.3' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1.5' y='2' width='13' height='12' rx='2'/%3E%3Cpath d='M2 6h12M2 10h12M6 6v8'/%3E%3C/svg%3E");
-    }
-    body[data-many] [data-topic]+.choice span {display:none;}
-  }
-  @container (width < 262px) {
-    body[data-many] .plate:not(.expanded) .atl-head {gap:3px;}
-    body[data-many] .plate:not(.expanded) .atl-head h2 {font-size:11px;}
-    body[data-many] .plate:not(.expanded) .atl-head .field .choice {font-size:11px;padding-inline:4px 17px;}
-    body[data-many] .plate:not(.expanded) .atl-head .zoom {width:18px;padding-inline:1px;}
   }
 }
 @media(min-width:640px) and (min-height:540px) and (max-height:800px) {
@@ -596,6 +609,7 @@ body[data-many]:not([data-focus]) .row-tools {
   body[data-many] .plate:is(.cpu,.npu):not(.expanded) {--pin-length:2px;}
 }
 @media(min-width:640px) and (max-width:739px) and (min-height:540px){
+  body[data-many]:not([data-focus]) {--min-row:calc(198px + var(--headroom) * 2);}
   body[data-many]:not([data-focus]) .machine {padding-top:26px;}
   body[data-many]:not([data-focus]) .row-tools {left:0;}
 }
@@ -603,7 +617,25 @@ body[data-many]:not([data-focus]) .row-tools {
   body[data-many]:not([data-focus]) .row-tools {position:static;}
   .machine {scroll-margin-top:12px;}
   .hardware-pair {--photo-width:clamp(36px,13vw,85px);--photo-gap:7px;}
-  .photo-slot {align-self:start;top:12px;}
+  .photo-slot {align-self:center;top:38px;}
+  .hardware-pair[data-layer="core"] .photo-slot {top:calc(38px + var(--memory-height) / 2);}
   .plate .field {min-width:0;}
   .plate .field .choice {max-width:100%;}
+}
+
+/* The second die menu keeps its accessible name in the narrow icon layout. */
+@container (width < 243px) {
+  .core .atl-head {grid-template-columns:minmax(0,1fr) 30px;column-gap:4px;}
+  .core .atl-head [data-topic]+.choice {
+    padding:0;background-position:center;
+    background-image:url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23653e26' stroke-width='1.3' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1.5' y='2' width='13' height='12' rx='2'/%3E%3Cpath d='M2 6h12M2 10h12M6 6v8'/%3E%3C/svg%3E");
+  }
+  .core [data-topic]+.choice span {display:none;}
+  .gm-bar {padding-inline:5px;font-size:11px;}
+  .gm-bar span {font-size:10px;}
+}
+@media(min-width:640px) and (max-width:739px) and (min-height:540px) {
+  .core:not(.expanded) {--memory-height:38px;--bus-height:14px;}
+  .hardware-pair[data-layer="core"] .photo-slot {top:calc(var(--offset-y) + 19px);}
+  body[data-many] .core:not(.expanded) {--memory-height:30px;--bus-height:10px;}
 }
