@@ -62,8 +62,8 @@ Select 型号对照 for the model table. Nearby stars form shifting constellatio
 | --- | --- |
 | 整机框架 · System | CPU、NPU 数量和互联方式 · CPU and NPU counts and interconnects |
 | CPU 与主存 · Host | 缓存、内存控制器和本地内存 · Caches, memory controllers, and local memory |
-| NPU 模组 · NPU | AI Die、设备内存与核数 · AI Dies, device memory, and core counts |
-| AI Die · 计算核 | 数据通路、存储规格与计算精度 · Data paths, buffer capacities, and numerical formats |
+| NPU 模组 · NPU | AI Die、设备内存、共享 L2 与核数 · AI Dies, device memory, shared L2, and core counts |
+| AI Die · 计算核 | 数据通路、共享 L2、核内存储与计算精度 · Data paths, shared L2, local buffers, and numerical formats |
 
 ### 怎样读设备内存容量 · Device memory
 
@@ -87,6 +87,23 @@ Atlas 850E 的早期文档列出每模组 84 或 96 GB，2026 年 10 月版白�
 容量档依据公开硬件规格或实机记录。CANN 开发平台文件还列有其他内存数值，仅凭平台参数无法核实相应容量已随具体整机交付。[CANN 开发平台配置](https://github.com/hicann/runtime/tree/master/src/platform/platform_config/cann-dev)
 
 Within each model, the NPU menu lists capacities from smallest to largest. It shows official model names, including the suffix in 910B4-1. Both the matching and custom lists retain their order when you select an option.
+
+### 怎样读 L2 容量 · Shared L2
+
+切换 NPU 型号时，模组图、匹配的 AI Die 详图和「存储规格」会同步更新。**910C 按每个 AI Die 标注，950 按双 Die 合计标注。** 例如 9362 的两颗 AI Die 各有 168 MiB，右侧详图展开其中一颗。窄屏分开绘制 AIV 和 AIC 时，两个入口指向同一份 L2。
+
+| NPU | 图中 L2 容量 | 规格依据 |
+| --- | --- | --- |
+| 初代 310 | 每颗 8 MB | [Atlas 架构图，第 44 页](https://www1.se.cuhk.edu.hk/~seem5730/l22/06%20Atlas%20AI%20Computing%20Platform_ALEX.pdf#page=44)标为片上共享缓冲，图中写作 L2 Buffer，沿用 MB。 |
+| 初代 910 | 每颗 32 MiB | CANN 平台配置的 [32 核版](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910A.ini) 和 [30 核版](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B.ini) |
+| 910B | B1、B2、B3 为 192 MiB，B4 为 96 MiB，B4-1 为 168 MiB | [B1](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B1.ini) · [B2](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B2.ini) · [B3](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B3.ini) · [B4](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B4.ini) · [B4-1](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910B4-1.ini) |
+| 910C | 9362、9363 每 Die 168 MiB，9372、9381、9382、9391、9392 每 Die 192 MiB | [9362](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910_9362.ini) · [9363](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910_9363.ini) · [9372](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann/Ascend910_9372.ini) · [其余平台配置](https://gitcode.com/cann/runtime/tree/master/src/platform/platform_config/cann) |
+| 950PR | 84、112 GB 示例合计 112 MiB，128 GB 示例合计 128 MiB | [957c](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950PR_957c.ini) · [957b](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950PR_957b.ini) · [958b](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950PR_958b.ini) · [9589](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950PR_9589.ini) |
+| 950DT | 84 GB 示例合计 112 MiB，96、144 GB 示例合计 128 MiB | [9584](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950DT_9584.ini) · [9572](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950DT_9572.ini) · [9582](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950DT_9582.ini) · [9591](https://gitcode.com/cann/runtime/blob/master/src/platform/platform_config/cann-dev/Ascend950DT_9591.ini) |
+
+910 和 950 的 L2 数值取自对应 CANN 平台的 `l2_size`，按 1 MiB = 1,048,576 字节换算。950 的参考配置按图中核数和内存档位匹配，跨 Die 统一访问见[昇腾 950 架构白皮书第 4.3.2 节](https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf#page=26)。具体设备以实际平台配置为准。
+
+L2 capacity is shown per AI Die on the 910C and across both dies on the 950. The NPU diagram and the matching AI Die view show the same cache at different levels of detail.
 
 ## 本地查看 · Run locally
 

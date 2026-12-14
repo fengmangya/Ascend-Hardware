@@ -20,33 +20,34 @@
  ];
  // Keep SKU positions stable for saved diagrams. Sort the menu independently.
  const families={
- '310':{dies:1,mem:'LPDDR4X',unit:'GiB',gen:1,sku:[
+ '310':{dies:1,mem:'LPDDR4X',unit:'GiB',gen:1,l2:'8 MB',sku:[
    {name:'310',cores:2,size:8,detail:'Atlas 300I'},
    {name:'310',cores:2,size:4,unit:'GB',detail:'Atlas 200',systems:[],note:'Atlas 200 加速模块'}]},
- '910A':{dies:1,mem:'HBM2',unit:'GB',gen:1,sku:[
+ '910A':{dies:1,mem:'HBM2',unit:'GB',gen:1,l2:'32 MiB',sku:[
    {name:'910A',detail:'32 核版',cores:32,size:32},{name:'910A',detail:'30 核版',cores:30,size:32}]},
- '910B':{dies:1,mem:'HBM',unit:'GiB',gen:2,sku:[
-   {name:'910B4',cores:20,size:32,systems:['Atlas 800I A2']},
+ '910B':{dies:1,mem:'HBM',unit:'GiB',gen:2,l2:'192 MiB',sku:[
+   {name:'910B4',cores:20,size:32,l2:'96 MiB',systems:['Atlas 800I A2']},
    {name:'910B3',cores:20,size:64,systems:['Atlas 800I A2','Atlas 800T A2']},
    {name:'910B2',cores:24,size:64,systems:['Atlas 800T A2']},
    {name:'910B1',cores:24,size:64,systems:['Atlas 800T A2']},
-   {name:'910B4-1',model:'910B4',cores:20,size:64,systems:['Atlas 800I A2'],scope:'实机每颗'}]},
- '910C':{dies:2,mem:'HBM',unit:'GiB',gen:2,sku:[
-   {name:'910C',detail:'9362',cores:40,size:64},{name:'910C',detail:'9372',cores:40,size:64},
+   {name:'910B4-1',model:'910B4',cores:20,size:64,l2:'168 MiB',systems:['Atlas 800I A2'],scope:'实机每颗'}]},
+ '910C':{dies:2,mem:'HBM',unit:'GiB',gen:2,l2:'192 MiB',sku:[
+   {name:'910C',detail:'9362',cores:40,size:64,l2:'168 MiB'},{name:'910C',detail:'9372',cores:40,size:64},
    {name:'910C',detail:'9381',cores:48,size:64},{name:'910C',detail:'9382',cores:48,size:64},
    {name:'910C',detail:'9391',cores:48,size:64},{name:'910C',detail:'9392',cores:48,size:64},
-   {name:'910C',detail:'9363',cores:40,size:32,systems:[],note:'A3 · 560T-64G 配置'}]},
- '950PR':{dies:2,mem:'HBM · HiBL 1.0',unit:'GB',gen:3,banks:8,sku:[
-   {name:'950PR',cores:32,size:128,systems:[],note:'950PR · Server 参考规格'},
+   {name:'910C',detail:'9363',cores:40,size:32,l2:'168 MiB',systems:[],note:'A3 · 560T-64G 配置'}]},
+ '950PR':{dies:2,mem:'HBM · HiBL 1.0',unit:'GB',gen:3,banks:8,l2:'112 MiB',sku:[
+   {name:'950PR',cores:32,size:128,l2:'128 MiB',systems:[],note:'950PR · Server 参考规格'},
    {name:'950PR',cores:28,size:112,systems:[],note:'Atlas 350 · PCIe 加速卡'},
    {name:'950PR',cores:28,size:84,systems:['Atlas 650']},
    {name:'950PR',cores:32,size:112,systems:['Atlas 850']}]},
- '950DT':{dies:2,mem:'HBM · HiZQ 2.0',unit:'GB',gen:3,banks:4,sku:[
+ '950DT':{dies:2,mem:'HBM · HiZQ 2.0',unit:'GB',gen:3,banks:4,l2:'128 MiB',sku:[
    {name:'950DT',cores:36,size:144,systems:[],note:'950DT · 芯片白皮书完整设计'},
    {name:'950DT',cores:32,size:96,systems:['Atlas 850E','Atlas 950 SuperPoD']},
    {name:'950DT',cores:28,size:96,systems:['Atlas 650E']},
-   {name:'950DT',cores:null,size:84,systems:['Atlas 850E'],note:'Atlas 850E · 84 GB 档的核数待核实'}]}
+   {name:'950DT',cores:null,size:84,l2:'112 MiB',systems:['Atlas 850E'],note:'Atlas 850E · 84 GB 档的核数待核实'}]}
  };
+ const coreFor={310:'mini','910A':'max','910B':'a2','910C':'a2','950PR':'a5','950DT':'a5'};
  function deviceMemory(key,index){
    const f=families[key],{size,scope='每颗'}=f.sku[index];
    const amount=size+' '+(f.sku[index].unit||f.unit);
@@ -54,6 +55,16 @@
      return {amount,caption:'每 AI Die '+amount,moduleTotal:'模组合计 '+size*f.dies+' GiB'};
    }
    return {amount,caption:scope+' '+amount};
+ }
+ // A 910C platform describes one AI Die. A 950 platform reports the
+ // unified L2 for both dies. The 310 data sheet calls it an on-chip buffer.
+ function cacheSpec(key,index,arch=coreFor[key]){
+   const matched=coreFor[key]===arch,unified=arch==='a5';
+   const f=families[key],name=arch==='mini'?'L2 Buffer':'L2 Cache';
+   const size=matched?(f.sku[index].l2||f.l2):'随型号而定';
+   const scope=unified?'双 Die 共享':'核间共享';
+   const title=name+' · '+scope;
+   return {name,size,title,description:title+'，'+size+'。'};
  }
  function matchesNpu(product,key,index){
    const {systems}=families[key].sku[index];
@@ -106,7 +117,7 @@
  if(root.matches('.cpu,.core'))svg.dataset.tracePick=root.closest('.hardware-pair').dataset.layer;
  const sys = get('[data-product]'), spec = get('[data-variant]');
  const coreMenu = get('[data-core]'), topicMenu = get('[data-topic]');
- let width=0,body='',desc='',info='',foot='';
+ let width=0,body='',desc='',info='',foot='',cache;
  let product=6,family='910C',version=0,core='a2',topic='diagram';
 
  if (sys) {
@@ -306,16 +317,14 @@
      else rect(xx,yy,unit,unit,mix(col,65),1.2);
    }
  }
- function calcArea(x,y,w,f,cc,vc,t){
+ function calcArea(x,y,w,f,cc,vc){
    const cx=x+w/2;
+   tag(x,y-4,w,47,dev,w<244?cache.name:cache.title,cache.size);
    if(f.gen===1){
-     tag(x,y,w,35,dev,'L2 Cache · 共享 SRAM');
      coremarks(x+10,y+51,w-20,82,cc,vec,true);
      txt(cx,y+155,'耦合式 AI Core × '+cc,'b');
      txt(cx,y+178,'每核含向量单元和矩阵单元','sub');
    }else{
-     if(t)tag(x,y-4,w,47,dev,'L2 Cache',t);
-     else tag(x,y,w,35,dev,'L2 Cache · 共享 SRAM');
      const step=w<264?0:6,unit=(w-step)/2;
      [vec,cube].forEach((c,k)=>{
        const left=x+k*(unit+step),n=k?cc:vc;
@@ -328,6 +337,7 @@
  }
  function single(){
    const f=families[family],sku=f.sku[version],cc=sku.cores,vc=cc*(f.gen===1?1:2),newer=f.gen===3;
+   cache=cacheSpec(family,version);
    const {caption,moduleTotal}=deviceMemory(family,version);
    const left=2,w=width-4,mid=width/2,compact=width<558;
    const memLabel=family==='310'?'LPDDR4X':newer?f.mem+' × '+f.banks:family==='910A'?'HBM2 × 4 · 高带宽内存':'HBM · 高带宽内存';
@@ -337,7 +347,7 @@
      txt(x+mw/2+21,y+(size?16:26),txtLabel,'b');
      if(size)txt(x+mw/2+21,y+36,size,'sub');
    }
-   const isC=family==='910C',is9362=isC&&version===0;
+   const isC=family==='910C';
    let h=0;
    if(isC&&compact){
      const span=(width-44)/2;
@@ -350,7 +360,7 @@
        link(cx,80,cx,105,true);
        const finish=tracePart('die',i===0);
        frame(x,112,span,195,dev,'AI Die '+i);
-       tag(x+7,151,span-14,44,dev,'L2 Cache',is9362?'168 MiB':'');
+       tag(x+7,151,span-14,44,dev,cache.name,cache.size);
        tag(x+7,201,span-14,43,vec,'AIV × '+vc/2);
        tag(x+7,254,span-14,42,cube,'AIC × '+cc/2);
        finish();
@@ -364,7 +374,7 @@
        link(x+span/2,60,x+span/2,83,true);
        const finish=tracePart('die',i===0);
        frame(x,89,span,230,dev,'AI Die '+i,'单个 AI Die 核数');
-       calcArea(x+10,134,span-20,f,cc/2,vc/2,is9362?'168 MiB':'');
+       calcArea(x+10,134,span-20,f,cc/2,vc/2);
        finish();
      }
      link(span+10,200,width-span-10,200,true);txt(mid,183,'SIO','b');h=322;
@@ -386,7 +396,7 @@
      }
      txt(mid,100,'内存接口','sub');txt(mid,407,'D2D','sub');
      link(mid-19,179,mid+19,179,true);
-     tag(left+12,206,w-24,36,dev,'L2 Cache · 统一访问');
+     tag(left+12,202,w-24,44,dev,cache.title,cache.size);
      for(let i=0;i<2;i++){
        const ry=252+66*i,co=i?cube:vec,num=i?cc:vc,k=compact?85:141;
        rect(left+12,ry,w-24,58,mix(co,6),6,mix(co,26));
@@ -423,6 +433,7 @@
    const bank=get('.gm-bank');
    const [key,index]=root.closest('.machine').querySelector('[data-variant]').value.split('-');
    const f=families[key],matched=coreFor[key]===core;
+   cache=cacheSpec(key,index,core);
    const name=matched?f.mem:({mini:'LPDDR4X',max:'HBM2',a2:'HBM',a5:'HBM'})[core];
    // On 950 the catalog gives a shared module total, not a per-die capacity.
    const size=matched&&f.gen!==3?deviceMemory(key,index).amount:'';
@@ -466,7 +477,7 @@
    return 473;
  }
  function sharedCache(y,continued=false){
-   tag(2,y,width-4,37,dev,continued?'同一 L2 Cache · 共享缓存':'L2 Cache · 核间共享缓存');
+   tag(2,y,width-4,37,dev,(continued?'同一 ':'')+cache.title,cache.size);
  }
  function flowFrame(x,y,w,h,col,label){
    rect(x,y,w,h,mix(col,3),9,mix(col,38));
@@ -633,7 +644,8 @@
      if(modern)row('核间通信','AIC ↔ SSBuffer ↔ AIV','组内核间通信');
      foot=modern?'3510 的 GM → L0A 或 L0B 要经过 L1。':a2?'2201 的 AIC 与 AIV 经 GM 交接数据，访问可能命中 L2。':'同核的矩阵与向量单元经 L0C、UB 衔接。';
    }else if(topic==='storage'){
-     labels=['存储单元',old?'每核容量':'容量 · 对齐','用途'];
+     labels=['存储单元',old?'容量':'容量 · 对齐','用途'];
+     row(cache.name,cache.size,modern?'双 Die 统一访问，容量按整颗 NPU 标注':'每颗 AI Die 内的多个核共享');
      const cap=(i,align)=>!size[i]?'未核实':size[i]+(old?'':' · '+align+' B');
      row('UB',cap(0,32),'向量输入、输出及中间值');
      row('L1',cap(1,32),'矩阵分块与参数暂存');
@@ -652,7 +664,7 @@
        row('SIMT 寄存器','128 KiB','每个 AIV 的线程寄存器总量');
        row('SIMT DCache','32–128 KiB','从 UB 中划分，不能重复相加');
      }
-     foot=mini?'初代 310 的 L1 和 L0 容量尚未核实。':early?'容量按初代 910 的单个 AI Core 标注。':modern?'单核标称容量。SIMD 默认可用 UB 为 248 KiB，混合模式还要扣除缓存。':'单核标称容量。融合算子中，UB 和 L1 的可分配空间会受预留影响。';
+     foot=mini?'初代 310 的 L1 和 L0 容量尚未核实。':early?'除共享 L2 外，容量按单个 AI Core 标注。':modern?'SIMD 默认可用 UB 为 248 KiB，混合模式还要扣除缓存。':'融合算子中，UB 和 L1 的可分配空间会受预留影响。';
    }else{
      labels=['单元','工作方式','能力与示例'];
      row('组织',old?'1 个 AI Core':'2 个 AIV + 1 个 AIC',old?'Vector 与 Cube 共用一套标量控制':'每核独立取指和执行，可异步协作');
@@ -778,7 +790,7 @@
  function gridNpu(H){
    const f=families[family],sku=f.sku[version],cc=sku.cores,isC=family==='910C',old=f.gen===1;
    const {caption,moduleTotal}=deviceMemory(family,version);
-   const local=isC&&version===0,is950=f.gen===3,is310=family==='310',io=family==='910A'||is950;
+   const is950=f.gen===3,is310=family==='310',io=family==='910A'||is950;
    const gap=width<475?37:55,dies=isC?2:1,w=(width-4-(dies-1)*gap)/dies;
    const mh=Math.min(60,Math.max(32,Math.round(H*.16))),ay=mh+Math.min(34,Math.round(H*.095))+2;
    const ioH=io?Math.min(51,Math.max(28,H*.13)):0;
@@ -796,7 +808,7 @@
      }else{
        const icon=w>155,tx=cx+(icon?20:0);
        if(icon&&!is310)hbm(cx-(is950?89:w<222?42:72),1+mh/2,dev,Math.min(.87,mh/47));
-       if(is310)dimm(cx-60,2+mh/2,60,dev);
+       if(is310)dimm(cx-96,2+mh/2,54,dev);
        txt(tx,2+mh*.29,mem,'b');
        txt(tx,2+mh*.71,is310&&sku.detail==='Atlas 300I'?caption+' · 四颗合计 32 GiB':caption,'sub');
      }
@@ -807,19 +819,21 @@
      if(is950){
        for(let j=0;j<2;j++)dieLabel(x+6+j*63,ay+2,59,cap-ay-4,j);
      }
-     const space=Math.min(10,Math.max(4,h*.037)),y1=cap+space,cacheH=Math.max(local?30:21,Math.min(local?48:37,(h-35)*.24));
-     box(ax,y1,bw,cacheH,dev,local||w<190?'L2 Cache':is950?'L2 Cache · 统一访问':'L2 Cache · 共享 SRAM',local?'168 MiB':'');
+     const space=Math.min(10,Math.max(4,h*.037)),y1=cap+space;
+     const cacheH=h<105?21:Math.max(30,Math.min(48,(h-35)*.24));
+     if(cacheH<30)box(ax,y1,bw,cacheH,dev,cache.title+' · '+cache.size);
+     else box(ax,y1,bw,cacheH,dev,bw<180?cache.name:cache.title,cache.size);
      const y=y1+cacheH+space,fh=bottom-space-y;
      if(old){
-       coremarks(ax+6,y+2,bw-12,Math.max(20,fh*.55),cc,vec,true);
-       txt(cx,y+fh*.71,'耦合式 AI Core × '+cc,'b');
+       if(fh>=42)coremarks(ax+6,y+2,bw-12,fh*.55,cc,vec,true);
+       txt(cx,y+fh*(fh>=42 ? .71 : .5),'耦合式 AI Core × '+cc,'b');
        if(fh>77)txt(cx,y+fh*.9,'每核含向量单元和矩阵单元','sub');
      }else{
-       const stacked=w<158||fh<48,unit=stacked?bw:(bw-space)/2,hh=stacked?(fh-space)/2:fh;
+       const stacked=w<158,unit=stacked?bw:(bw-space)/2,hh=stacked?(fh-space)/2:fh;
        for(let k=0;k<2;k++){
          const sx=ax+(stacked?0:k*(unit+space)),sy=y+(stacked?k*(hh+space):0),co=k?cube:vec,num=cc*(k?1:2)/dies;
          const name=(k?'AIC':'AIV')+(cc?' × '+num:' · 核数待核实');
-         if(stacked){box(sx,sy,unit,hh,co,name);continue}
+         if(stacked||fh<48){box(sx,sy,unit,hh,co,name);continue}
          rect(sx,sy,unit,hh,mix(co,6),5,mix(co,26));
          const detail=hh>78,top=Math.min(30,hh*.3),base=detail?Math.min(28,hh*.24):4;
          txt(sx+unit/2,sy+top*.55,name,'b');
@@ -849,8 +863,9 @@
    const [ub,l1,ab,c,bt,fp]=capacities[core],older=core==='max'||core==='mini',modern=core==='a5';
    const slim=width<455,tiny=width<338,wide=width>=580;
    const S=width<450?5:8,vg=Math.round((width-4-S)*(older?.41:.323)),rx=2+vg+S,rw=width-rx-2;
-   const scale=Math.min(H/210,1.85);
-   const cacheH=17*scale,ey=2+cacheH,top=ey+15*scale;
+   const cacheH=Math.min(48,Math.max(30,H*.14));
+   const scale=Math.min((H-cacheH)/193,1.85);
+   const ey=2+cacheH,top=ey+15*scale;
    const pad=slim?4:7,bottom=H-2;
    const scalarH=17*scale,scalarY=bottom-3*scale-scalarH;
    const first=top+18*scale;
@@ -862,7 +877,7 @@
    const x=2+pad,vw=vg-2*pad,vc=x+vw/2,ax=rx+pad,rail=rx+rw-pad;
    const mw=rw-2*pad-(older?0:slim?10:16);
    const bandH=first-top-4;
-   box(2,2,width-4,cacheH,dev,'L2 Cache · 核间共享缓存');
+   box(2,2,width-4,cacheH,dev,cache.title,cache.size);
    for(const [xx,ww,co,title] of [[2,vg,vec,older?'Vector':slim?'AIV':'AIV · 向量核'],[rx,rw,cube,older?'Cube':slim?'AIC':'AIC · 矩阵核']]){
      rect(xx,top,ww,bottom-top,mix(co,3),7,mix(co,38));
      rect(xx+1,top+1,ww-2,bandH,mix(co,12),6);
@@ -1005,16 +1020,15 @@
      }
      bridge(left+w,gap,H/2+6,name);
    }else if(layer===1){
-     const f=families[family],total=f.sku[version].cores,split=family==='910C',singleDie=split&&version===0;
+     const f=families[family],total=f.sku[version].cores,split=family==='910C';
      const num=split?2:1,gap=split?36:0,w=(width-4-gap)/num;
      for(let i=0;i<num;i++){
        const x=left+i*(w+gap),cx=x+w/2,cc=total/num;
-       const {caption}=deviceMemory(family,version);
+       const {caption,amount}=deviceMemory(family,version);
        const withIO=family==='910A'||f.gen===3;
        const desc=withIO?' · IO Die × '+f.dies:'';
        const top=ty+Math.min(Math.max(28,H*.40),40);
-       const sub=tall||normal&&withIO;
-       const cache=singleDie?'L2 Cache · 168 MiB':'L2 Cache';
+       const sub=normal;
        const yy=sub?top+Math.min(29,H*.27):top;
        rect(x,ty,w,bottom-ty,dieSurface,5);
        const mem=split?'HBM':f.mem;
@@ -1023,8 +1037,8 @@
        const labelH=Math.min(19,(top-ty)/2);
        for(let j=0;j<nLabels;j++)dieLabel(x+pad+j*(labelW+pad),ty+1,labelW,labelH,i+j);
        txt(textX,ty+(top-ty)*.26,mem+(sub?'':desc),skinny||w<168?'s':'b');
-       txt(cx,ty+(top-ty)*.74,caption,'sub');
-       if(sub)word(x,top,w,yy-top-3,cache+desc,dev);
+       txt(cx,ty+(top-ty)*.74,sub?caption:amount+' · L2 '+cache.size,'sub');
+       if(sub)word(x,top,w,yy-top-3,(w<160?'L2':cache.name)+' · '+cache.size+desc,dev);
        if(f.gen===1){
          word(x,yy,w,bottom-yy,'耦合式 AI Core × '+total,dev,true);
        }else{
@@ -1044,20 +1058,22 @@
      const old=core==='max'||core==='mini',newest=core==='a5';
      const [ub,l1,ab,c]=capacities[core];
      const infoH=normal?Math.min(23,H*.27):0;
-     if(normal)word(left,ty,width-4,infoH-2,skinny?'L2 Cache · 核间共享':old?'L2 Cache · 耦合式 AI Core':'L2 Cache · 2 AIV + 1 AIC · '+(newest?'SIMD / SIMT':'SIMD'),dev);
+     const arch=old?'耦合式 AI Core':'2 AIV + 1 AIC · '+(newest?'SIMD / SIMT':'SIMD');
+     if(normal)word(left,ty,width-4,infoH-2,cache.title+' · '+cache.size+(width<420?'':' · '+arch),dev);
      const h=(H-4-infoH-4)/2;
-     const lineOf=(start,items)=>{
+     const lineOf=(start,items,both=false)=>{
        const gap=skinny?10:14,w=(width-4-gap*(items.length-1))/items.length;
        items.forEach(([label,co,caption],i)=>{
          const x=left+i*(w+gap);
          if(tall&&h>=32&&caption)box(x,start,w,h,co,label,caption);
          else word(x,start,w,h,label,co);
-         if(i+1<items.length)link(x+w+2,start+h/2,x+w+gap-2,start+h/2);
+         if(i+1<items.length)link(x+w+2,start+h/2,x+w+gap-2,start+h/2,both);
        });
      };
      const y=ty+infoH;
      const vectorPath=[['UB',vec,ub],['Vector',vec],['UB',vec,ub]];
-     lineOf(y,normal?vectorPath:[['L2',dev],...vectorPath,['L2',dev]]);
+     if(normal)lineOf(y,vectorPath);
+     else lineOf(y,[['L2 '+cache.size,dev],['UB',vec],['Vector',vec]],true);
      lineOf(y+h+4,[['L1',cube,l1],['L0A/B',cube,ab],['Cube',cube],['L0C',cube,c],[old?'Vector':'Fixpipe',old?vec:cube]]);
    }
  }
@@ -1074,7 +1090,7 @@
      body='';
      // Keep the whole schematic visible in short windows without merging labels.
      const compact=lastHeight<[144,159,194,138][layer]&&document.body.hasAttribute('data-many')&&!document.body.hasAttribute('data-focus');
-     const fit=compact?Math.max(1,280/lastWidth,42/lastHeight):Math.max(1,284/lastWidth,[154,174,210,150][layer]/lastHeight);
+     const fit=compact?Math.max(1,280/lastWidth,(layer===1?46:42)/lastHeight):Math.max(1,284/lastWidth,[154,174,224,150][layer]/lastHeight);
      width=Math.round(lastWidth*fit);
      h=Math.round(lastHeight*fit);
      const type=Math.min(width<400?12:width<530?13:16,Math.max(12.5,Math.round(h/(layer===2||layer===1?22:15))));
@@ -1083,6 +1099,7 @@
      if(compact)compactDiagram(h);
      else [gridSystem,gridNpu,gridCore,gridHost][layer](h);
    }
+   if(cache&&!tableView)desc+=cache.description;
    svg.setAttribute('viewBox','0 0 '+width+' '+h);svg.setAttribute('height',String(h));svg.setAttribute('aria-label',desc);svg.innerHTML=body;
    get('[data-meta]').textContent=info;get('[data-foot]').textContent=foot;
    if(tableView&&grid&&reference.offsetHeight)reference.scrollTop=0;
@@ -1105,7 +1122,7 @@
    if(figure.clientWidth!==lastWidth||grid&&topic==='diagram'&&lastHeight!==figure.clientHeight)render();
  });
  ro.observe(figure);
- return {refresh,updateMemory,disconnect:()=>ro.disconnect()};
+ return {refresh,disconnect:()=>ro.disconnect()};
  }
 
  // The buttons and shared listbox use the same option data as the diagrams.
@@ -1451,7 +1468,6 @@
  quiet.addEventListener('change',settleAll);
  document.addEventListener('visibilitychange',settleAll);
  addEventListener('resize',settleAll);
- const coreFor={310:'mini','910A':'max','910B':'a2','910C':'a2','950PR':'a5','950DT':'a5'};
  let solo=null;
  function saveAll(){
    try{
@@ -1526,7 +1542,7 @@
      if(changed&&changed!==system){
        choices[fields.indexOf(changed)]();
        views[panels.indexOf(changed.closest('.plate'))].refresh();
-       if(changed===npu)views[panels.indexOf(core.closest('.plate'))].updateMemory();
+       if(changed===npu)views[panels.indexOf(core.closest('.plate'))].refresh();
      }else{
        choices.forEach(draw=>draw());
        const product=products[Number(system.value)];
